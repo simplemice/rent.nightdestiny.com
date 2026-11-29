@@ -1,36 +1,62 @@
 <?php
-// Server self-check. Usage (as root or the web user): php bin/doctor.php
-// Prints what is missing for the site to work: PHP version/extensions, .env, APP_KEY, storage permissions, database, Telegram.
+// Server self-check:  php bin/doctor.php            (always runs as the web user, also when started as root)
+//                     php bin/doctor.php --send-test (additionally posts ONE test message to the Telegram chat)
 declare(strict_types=1);
-require __DIR__.'/../src/bootstrap.php';
 if (PHP_SAPI !== 'cli') { exit(1); }
-$ok = static fn (bool $c, string $m, string $fix = '') => print(($c ? "  OK    " : "  FAIL  ").$m.($c || $fix === '' ? '' : "\n        → $fix")."\n");
 $web = 'www-data';
-echo "rent.nightdestiny.com — server check\n";
+// Running as root would create root-owned database side files (-wal/-shm) that the website then cannot write.
+if (function_exists('posix_geteuid') && posix_geteuid() === 0) {
+    $cmd = 'runuser -u '.$web.' -- '.escapeshellarg(PHP_BINARY).' '.implode(' ', array_map('escapeshellarg', $argv));
+    passthru($cmd, $code);
+    exit($code);
+}
+require __DIR__.'/../src/bootstrap.php';
+$ok = static fn (bool $c, string $m, string $fix = '') => print(($c ? "  OK    " : "  FAIL  ").$m.($c || $fix === '' ? '' : "\n        → $fix")."\n");
+echo "rent.nightdestiny.com — server check (as ".(function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid())['name'] : '?').")\n";
 $ok(PHP_VERSION_ID >= 80100, 'PHP '.PHP_VERSION.' (need 8.1+)');
-foreach (['pdo_sqlite', 'mbstring', 'curl', 'json'] as $ext) {
-    $ok(extension_loaded($ext), "extension $ext", "apt install php".PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'-'.($ext === 'pdo_sqlite' ? 'sqlite3' : $ext).' && systemctl restart php'.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.'-fpm');
+$v = PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
+foreach (['pdo_sqlite' => 'sqlite3', 'mbstring' => 'mbstring', 'curl' => 'curl'] as $ext => $pkg) {
+    $ok(extension_loaded($ext), "extension $ext", "apt-get update && apt-get install php$v-$pkg && systemctl restart php$v-fpm");
 }
 $ok(is_file(APP_ROOT.'/.env'), '.env exists', 'cp .env.example .env && nano .env');
 $ok(Rent\Config::env() === 'production', 'APP_ENV=production (now: '.Rent\Config::env().')', 'set APP_ENV=production in .env');
-$ok(strlen(Rent\Config::get('APP_KEY')) >= 32 || is_file(APP_ROOT.'/storage/app.key'), 'APP_KEY set (or auto-generated in storage/app.key)', "php -r 'echo bin2hex(random_bytes(32));'  → APP_KEY= in .env");
-$st = APP_ROOT.'/storage';
-$owner = function_exists('posix_getpwuid') ? (posix_getpwuid(fileowner($st))['name'] ?? '?') : '?';
-$ok($owner === $web || (fileperms($st) & 0002), "storage/ writable by $web (owner: $owner)", "chown -R $web:$web ".APP_ROOT.'/storage');
-try {
-    $n = (int)Rent\Db::pdo()->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn();
-    $ok($n >= count(require APP_ROOT.'/database/migrations.php'), "database ready ($n migrations)");
-    $admins = (int)Rent\Db::pdo()->query('SELECT COUNT(*) FROM admin_users')->fetchColumn();
-    $ok($admins > 0, "admin user exists ($admins)", 'sudo -u '.$web.' php bin/create-admin.php admin');
-} catch (Throwable $e) {
-    $ok(false, 'database: '.$e->getMessage(), "chown -R $web:$web ".APP_ROOT.'/storage && sudo -u '.$web.' php bin/migrate.php');
+$ok(strlen(Rent\Config::get('APP_KEY')) >= 32 || is_file(APP_ROOT.'/storage/app.key'), 'APP_KEY set (or auto-generated in storage/app.key)');
+
+// storage ownership: every file must be writable by the web user
+$bad = [];
+foreach (new RecursiveIteratorIterator(new RecursiveDirectoryIterator(APP_ROOT.'/storage', FilesystemIterator::SKIP_DOTS), RecursiveIteratorIterator::SELF_FIRST) as $f) {
+    if (!is_writable($f->getPathname())) { $bad[] = substr($f->getPathname(), strlen(APP_ROOT) + 1); }
 }
+$ok(is_writable(APP_ROOT.'/storage') && !$bad, 'storage/ writable by '.$web.($bad ? ' — NOT writable: '.implode(', ', array_slice($bad, 0, 5)) : ''), 'chown -R '.$web.':'.$web.' '.APP_ROOT.'/storage');
+
+try {
+    $pdo = Rent\Db::pdo();
+    $ok(true, 'database '.(Rent\Config::get('DB_DSN') ?: 'storage/database.sqlite').' ('.(int)$pdo->query('SELECT COUNT(*) FROM schema_migrations')->fetchColumn().' migrations)');
+    $admins = $pdo->query('SELECT username FROM admin_users WHERE is_active = 1')->fetchAll(PDO::FETCH_COLUMN);
+    $ok((bool)$admins, 'admin users: '.($admins ? implode(', ', $admins) : 'none'), 'php bin/create-admin.php admin');
+    $n = (int)$pdo->query('SELECT COUNT(*) FROM booking_requests')->fetchColumn();
+    echo "  INFO  booking requests in database: $n\n";
+    foreach ($pdo->query('SELECT public_id, created_at, car_name, telegram_status, telegram_attempts, telegram_last_error FROM booking_requests ORDER BY id DESC LIMIT 5') as $b) {
+        printf("        %s  %s  %-18s telegram=%s (%d tries)%s\n", $b['public_id'], $b['created_at'], mb_substr($b['car_name'], 0, 18), $b['telegram_status'], $b['telegram_attempts'], $b['telegram_last_error'] ? '  error: '.$b['telegram_last_error'] : '');
+    }
+} catch (Throwable $e) {
+    $ok(false, 'database: '.$e->getMessage(), 'chown -R '.$web.':'.$web.' '.APP_ROOT.'/storage');
+}
+
 $mode = Rent\Telegram::mode();
-$ok($mode === 'live' && Rent\Config::get('TELEGRAM_BOT_TOKEN') !== '' && Rent\Config::get('TELEGRAM_CHAT_ID') !== '',
-    "Telegram configured (mode: $mode)", 'set TELEGRAM_MODE=live, TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID in .env (bookings are still saved without it)');
+$ok($mode === 'live', "TELEGRAM_MODE=$mode", 'set TELEGRAM_MODE=live in .env');
+$tg = Rent\Telegram::check();
+$ok($tg['ok'], 'Telegram: '.$tg['detail'], 'fix TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID in .env, then: systemctl restart php'.$v.'-fpm');
 $ok(Rent\Config::bool('TRUST_PROXY'), 'TRUST_PROXY=true (site is behind Cloudflare)', 'add TRUST_PROXY=true to .env');
+
+if (in_array('--send-test', $argv, true)) {
+    $r = Rent\Telegram::send("<b>Test message</b> from rent.nightdestiny.com server check (".date('d.m.Y H:i').").");
+    $ok($r['ok'], 'test message sent to Telegram'.($r['ok'] ? ' (message_id '.$r['message_id'].')' : ': '.$r['error']));
+}
+if ($tg['ok'] && isset($pdo) && (int)$pdo->query("SELECT COUNT(*) FROM booking_requests WHERE telegram_status IN ('pending','failed')")->fetchColumn() > 0) {
+    echo "\n  Undelivered requests exist → send them now:  php bin/retry-telegram.php\n";
+}
 $log = APP_ROOT.'/storage/logs/php-error.log';
-if (is_readable($log)) {
-    echo "\nLast errors (storage/logs/php-error.log):\n";
-    echo implode('', array_slice(file($log) ?: [], -5)) ?: "  (none)\n";
+if (is_readable($log) && filesize($log) > 0) {
+    echo "\nLast errors (storage/logs/php-error.log):\n".implode('', array_slice(file($log) ?: [], -6));
 }

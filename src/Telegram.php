@@ -74,6 +74,31 @@ final class Telegram
         return ['ok' => false, 'message_id' => null, 'error' => 'http '.$status.': '.self::scrub(mb_substr($desc, 0, 150), $token)];
     }
 
+    /**
+     * Diagnostics without posting to the chat: getMe (token valid?) + getChat (can the bot see the chat?).
+     * @return array{ok:bool, detail:string}
+     */
+    public static function check(): array
+    {
+        $token = Config::get('TELEGRAM_BOT_TOKEN');
+        $chatId = Config::get('TELEGRAM_CHAT_ID');
+        if ($token === '' || $chatId === '') {
+            return ['ok' => false, 'detail' => 'TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID not set in .env'];
+        }
+        [$st, $res, $err] = self::post(self::apiBase().'/bot'.$token.'/getMe', '');
+        $me = json_decode((string)$res, true);
+        if (empty($me['ok'])) {
+            return ['ok' => false, 'detail' => 'token rejected by Telegram (getMe: '.($res === null ? self::scrub($err, $token) : 'HTTP '.$st.' '.($me['description'] ?? '')).')'];
+        }
+        [$st, $res] = self::post(self::apiBase().'/bot'.$token.'/getChat', http_build_query(['chat_id' => $chatId]));
+        $chat = json_decode((string)$res, true);
+        if (empty($chat['ok'])) {
+            return ['ok' => false, 'detail' => 'bot @'.$me['result']['username'].' cannot access chat '.$chatId.' ('.($chat['description'] ?? 'HTTP '.$st).') — add the bot to the chat / check the chat id'];
+        }
+
+        return ['ok' => true, 'detail' => 'bot @'.$me['result']['username'].' → chat "'.($chat['result']['title'] ?? $chat['result']['username'] ?? $chatId).'"'];
+    }
+
     private static function apiBase(): string
     {
         return rtrim(Config::get('TELEGRAM_API_BASE', 'https://api.telegram.org'), '/');
