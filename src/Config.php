@@ -78,14 +78,29 @@ final class Config
     /** Secret used for HMAC (form timestamps, IP hashing). Fails closed in production. */
     public static function appKey(): string
     {
-        $key = self::get('APP_KEY');
-        if (strlen($key) < 32) {
-            if (!self::isDev()) {
-                throw new \RuntimeException('APP_KEY is missing or too short (min 32 chars).');
-            }
-            $key = 'dev-only-insecure-key-change-me-0000000000';
+        static $cached;
+        if ($cached !== null) {
+            return $cached;
         }
+        $key = self::get('APP_KEY');
+        if (strlen($key) >= 32) {
+            return $cached = $key;
+        }
+        // No APP_KEY in .env: use (or create once) a random key in storage/app.key, so the site works without manual setup.
+        $file = APP_ROOT.'/storage/app.key';
+        $stored = is_file($file) ? trim((string)@file_get_contents($file)) : '';
+        if (strlen($stored) >= 32) {
+            return $cached = $stored;
+        }
+        $new = bin2hex(random_bytes(32));
+        if (@file_put_contents($file, $new, LOCK_EX) !== false) {
+            @chmod($file, 0600);
 
-        return $key;
+            return $cached = $new;
+        }
+        if (self::isDev()) {
+            return $cached = 'dev-only-insecure-key-change-me-0000000000';
+        }
+        throw new \RuntimeException('APP_KEY is missing in .env and storage/ is not writable (run: php bin/doctor.php).');
     }
 }

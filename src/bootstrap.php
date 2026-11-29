@@ -31,7 +31,10 @@ mb_internal_encoding('UTF-8');
 error_reporting(E_ALL);
 ini_set('display_errors', Rent\Config::isDev() ? '1' : '0');
 ini_set('log_errors', '1');
-ini_set('error_log', APP_ROOT.'/storage/logs/php-error.log');
+// Log to storage/logs when writable; otherwise keep PHP-FPM's default log (so errors are never lost).
+if (is_dir(APP_ROOT.'/storage/logs') ? is_writable(APP_ROOT.'/storage/logs') : @mkdir(APP_ROOT.'/storage/logs', 0775, true)) {
+    ini_set('error_log', APP_ROOT.'/storage/logs/php-error.log');
+}
 
 /** Translate (see src/I18n.php, lang/*.php). */
 function __(string $key, mixed ...$args): string

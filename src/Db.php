@@ -28,6 +28,8 @@ final class Db
                 self::$pdo->exec('PRAGMA busy_timeout = 5000');
                 self::$pdo->exec('PRAGMA journal_mode = WAL');
             }
+            // Self-installing schema: creates/upgrades tables on first use (idempotent, see database/migrations.php).
+            Migrator::run();
         }
 
         return self::$pdo;

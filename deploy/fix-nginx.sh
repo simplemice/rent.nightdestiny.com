@@ -119,6 +119,11 @@ for f in robots.txt sitemap.xml sitemap.php car.php 404.php; do
   if [ -e "$f" ] && ! git ls-files --error-unmatch "$f" >/dev/null 2>&1; then rm -f "$f" && echo "Removed old $f"; fi
 done
 
+# PHP must be able to write storage/ (database, sessions, logs, app key). git pull as root leaves it owned by root.
+FPM_USER=$(grep -hE "^\s*user\s*=" /etc/php/*/fpm/pool.d/www.conf 2>/dev/null | head -1 | sed -E 's/.*=\s*//' || true)
+FPM_USER=${FPM_USER:-www-data}
+mkdir -p storage && chown -R "$FPM_USER":"$FPM_USER" storage && chmod -R u+rwX storage && echo "storage/ owned by $FPM_USER"
+
 # Behind Cloudflare: use the real visitor IP for the booking spam limit.
 if [ -f .env ] && ! grep -q '^TRUST_PROXY=' .env; then echo "TRUST_PROXY=true" >> .env && echo "Added TRUST_PROXY=true to .env"; fi
 
@@ -126,5 +131,8 @@ echo; echo "Check (local, bypassing Cloudflare):"
 for u in / /cars/ /booking/ /ru/ /sitemap.xml /src/App.php; do
   printf '  %-14s %s\n' "$u" "$(curl -sk -o /dev/null -w '%{http_code}' -H "Host: $DOMAIN" "http://127.0.0.1$u")"
 done
+echo
+sudo -u "$FPM_USER" php bin/doctor.php 2>/dev/null || php bin/doctor.php || true
+echo
 echo "Expected: 200 200 200 200 200 404 (a 301 instead of 200 is fine if port 80 redirects to https)."
 echo "Then purge the Cloudflare cache (Caching → Purge Everything)."
