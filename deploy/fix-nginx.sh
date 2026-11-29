@@ -22,7 +22,13 @@ echo "$MODS" | grep -qx 'mbstring'   || MISSING="$MISSING php$PHPV-mbstring"
 echo "$MODS" | grep -qx 'curl'       || MISSING="$MISSING php$PHPV-curl"
 if [ -n "$MISSING" ]; then
   echo "Installing missing PHP extensions:$MISSING"
-  apt-get install -y $MISSING >/dev/null && (systemctl restart "php$PHPV-fpm" 2>/dev/null || true) && echo "PHP-FPM restarted."
+  # Refresh package lists first (an old index points to removed versions → 404), then keep all php packages on one version.
+  apt-get update -qq
+  apt-get install -y $MISSING
+  apt-get install -y --only-upgrade "php$PHPV-*" >/dev/null 2>&1 || true
+  systemctl restart "php$PHPV-fpm" 2>/dev/null || true
+  php -m 2>/dev/null | tr 'A-Z' 'a-z' | grep -qx 'pdo_sqlite' && echo "PHP extensions installed, PHP-FPM restarted." \
+    || echo "WARNING: pdo_sqlite still missing — run: apt-get update && apt-get install php$PHPV-sqlite3"
 fi
 
 # Only ACTIVE configs (sites-enabled, conf.d/*.conf) are considered — never backups (*.bak-*) or inactive files.
