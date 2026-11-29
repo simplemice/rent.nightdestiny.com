@@ -13,8 +13,26 @@ ROOT="/var/www/rent"
 [ "$(id -u)" = 0 ] || { echo "Run as root."; exit 1; }
 [ -f "$ROOT/index.php" ] || { echo "$ROOT/index.php not found — run git pull first."; exit 1; }
 
-CONF=$(grep -rlE "server_name[^;]*\b${DOMAIN//./\\.}\b" /etc/nginx/sites-enabled /etc/nginx/conf.d /etc/nginx/sites-available 2>/dev/null | head -1 || true)
-[ -n "$CONF" ] || { echo "No nginx config with server_name $DOMAIN found."; exit 1; }
+# PHP extensions the site needs (pdo_sqlite = booking database). Install missing ones for the PHP version in use.
+PHPV=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;')
+MODS=$(php -m 2>/dev/null | tr 'A-Z' 'a-z')
+MISSING=""
+echo "$MODS" | grep -qx 'pdo_sqlite' || MISSING="$MISSING php$PHPV-sqlite3"
+echo "$MODS" | grep -qx 'mbstring'   || MISSING="$MISSING php$PHPV-mbstring"
+echo "$MODS" | grep -qx 'curl'       || MISSING="$MISSING php$PHPV-curl"
+if [ -n "$MISSING" ]; then
+  echo "Installing missing PHP extensions:$MISSING"
+  apt-get install -y $MISSING >/dev/null && (systemctl restart "php$PHPV-fpm" 2>/dev/null || true) && echo "PHP-FPM restarted."
+fi
+
+# Only ACTIVE configs (sites-enabled, conf.d/*.conf) are considered — never backups (*.bak-*) or inactive files.
+CONF=""
+for f in /etc/nginx/sites-enabled/* /etc/nginx/conf.d/*.conf; do
+  [ -e "$f" ] || continue
+  case "$f" in *.bak*|*~) continue ;; esac
+  if grep -qE "server_name[^;]*\b${DOMAIN//./\\.}\b" "$f" 2>/dev/null; then CONF="$f"; break; fi
+done
+[ -n "$CONF" ] || { echo "No active nginx config with server_name $DOMAIN found (sites-enabled / conf.d)."; exit 1; }
 CONF=$(readlink -f "$CONF")
 echo "Config: $CONF"
 
@@ -36,7 +54,9 @@ fi
 [ -n "$LISTEN" ] || LISTEN="listen 80;"
 echo "Keeping:"; echo "$LISTEN"; echo "$SSL"; echo "PHP: $SOCK"
 
-BACKUP="$CONF.bak-$(date +%Y%m%d-%H%M%S)"
+# Backups go to /etc/nginx/backup-rent/ (outside sites-available, so they are never picked up again).
+mkdir -p /etc/nginx/backup-rent
+BACKUP="/etc/nginx/backup-rent/$(basename "$CONF").$(date +%Y%m%d-%H%M%S)"
 cp -a "$CONF" "$BACKUP"
 echo "Backup: $BACKUP"
 
