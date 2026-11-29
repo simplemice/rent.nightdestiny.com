@@ -1,0 +1,302 @@
+{
+ "toyota-yaris-ativ": {
+  "sm": {
+   "w": 420,
+   "h": 262,
+   "base": "toyota-yaris-ativ-420"
+  },
+  "lg": {
+   "w": 600,
+   "h": 375,
+   "base": "toyota-yaris-ativ-800"
+  },
+  "png": "toyota-yaris-ativ.png",
+  "w": 600,
+  "h": 375
+ },
+ "mazda-2": {
+  "sm": {
+   "w": 420,
+   "h": 293,
+   "base": "mazda-2-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 559,
+   "base": "mazda-2-800"
+  },
+  "png": "mazda-2.png",
+  "w": 800,
+  "h": 559
+ },
+ "toyota-yaris-ativ-2023": {
+  "sm": {
+   "w": 420,
+   "h": 280,
+   "base": "toyota-yaris-ativ-2023-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 533,
+   "base": "toyota-yaris-ativ-2023-800"
+  },
+  "png": "toyota-yaris-ativ-2023.png",
+  "w": 800,
+  "h": 533
+ },
+ "toyota-vios": {
+  "sm": {
+   "w": 420,
+   "h": 262,
+   "base": "toyota-vios-420"
+  },
+  "lg": {
+   "w": 570,
+   "h": 356,
+   "base": "toyota-vios-800"
+  },
+  "png": "toyota-vios.png",
+  "w": 570,
+  "h": 356
+ },
+ "honda-city": {
+  "sm": {
+   "w": 420,
+   "h": 279,
+   "base": "honda-city-420"
+  },
+  "lg": {
+   "w": 608,
+   "h": 404,
+   "base": "honda-city-800"
+  },
+  "png": "honda-city.png",
+  "w": 608,
+  "h": 404
+ },
+ "toyota-corolla-altis": {
+  "sm": {
+   "w": 420,
+   "h": 219,
+   "base": "toyota-corolla-altis-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 417,
+   "base": "toyota-corolla-altis-800"
+  },
+  "png": "toyota-corolla-altis.png",
+  "w": 800,
+  "h": 417
+ },
+ "toyota-camry": {
+  "sm": {
+   "w": 420,
+   "h": 253,
+   "base": "toyota-camry-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 482,
+   "base": "toyota-camry-800"
+  },
+  "png": "toyota-camry.png",
+  "w": 800,
+  "h": 482
+ },
+ "toyota-veloz": {
+  "sm": {
+   "w": 420,
+   "h": 236,
+   "base": "toyota-veloz-420"
+  },
+  "lg": {
+   "w": 760,
+   "h": 427,
+   "base": "toyota-veloz-800"
+  },
+  "png": "toyota-veloz.png",
+  "w": 760,
+  "h": 427
+ },
+ "toyota-fortuner": {
+  "sm": {
+   "w": 420,
+   "h": 262,
+   "base": "toyota-fortuner-420"
+  },
+  "lg": {
+   "w": 570,
+   "h": 356,
+   "base": "toyota-fortuner-800"
+  },
+  "png": "toyota-fortuner.png",
+  "w": 570,
+  "h": 356
+ },
+ "toyota-corolla-cross": {
+  "sm": {
+   "w": 420,
+   "h": 296,
+   "base": "toyota-corolla-cross-420"
+  },
+  "lg": {
+   "w": 430,
+   "h": 303,
+   "base": "toyota-corolla-cross-800"
+  },
+  "png": "toyota-corolla-cross.png",
+  "w": 430,
+  "h": 303
+ },
+ "mg-zs": {
+  "sm": {
+   "w": 420,
+   "h": 201,
+   "base": "mg-zs-420"
+  },
+  "lg": {
+   "w": 708,
+   "h": 338,
+   "base": "mg-zs-800"
+  },
+  "png": "mg-zs.png",
+  "w": 708,
+  "h": 338
+ },
+ "hyundai-h1-vip": {
+  "sm": {
+   "w": 420,
+   "h": 419,
+   "base": "hyundai-h1-vip-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 799,
+   "base": "hyundai-h1-vip-800"
+  },
+  "png": "hyundai-h1-vip.png",
+  "w": 800,
+  "h": 799
+ },
+ "ford-ranger": {
+  "sm": {
+   "w": 420,
+   "h": 310,
+   "base": "ford-ranger-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 590,
+   "base": "ford-ranger-800"
+  },
+  "png": "ford-ranger.png",
+  "w": 800,
+  "h": 590
+ },
+ "ford-everest": {
+  "sm": {
+   "w": 420,
+   "h": 262,
+   "base": "ford-everest-420"
+  },
+  "lg": {
+   "w": 684,
+   "h": 427,
+   "base": "ford-everest-800"
+  },
+  "png": "ford-everest.png",
+  "w": 684,
+  "h": 427
+ },
+ "mitsubishi-pajero": {
+  "sm": {
+   "w": 420,
+   "h": 280,
+   "base": "mitsubishi-pajero-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 533,
+   "base": "mitsubishi-pajero-800"
+  },
+  "png": "mitsubishi-pajero.png",
+  "w": 800,
+  "h": 533
+ },
+ "mitsubishi-xpander": {
+  "sm": {
+   "w": 420,
+   "h": 315,
+   "base": "mitsubishi-xpander-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 600,
+   "base": "mitsubishi-xpander-800"
+  },
+  "png": "mitsubishi-xpander.png",
+  "w": 800,
+  "h": 600
+ },
+ "bmw-x1": {
+  "sm": {
+   "w": 420,
+   "h": 420,
+   "base": "bmw-x1-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 800,
+   "base": "bmw-x1-800"
+  },
+  "png": "bmw-x1.png",
+  "w": 800,
+  "h": 800
+ },
+ "bmw-x5": {
+  "sm": {
+   "w": 420,
+   "h": 315,
+   "base": "bmw-x5-420"
+  },
+  "lg": {
+   "w": 800,
+   "h": 600,
+   "base": "bmw-x5-800"
+  },
+  "png": "bmw-x5.png",
+  "w": 800,
+  "h": 600
+ },
+ "bmw-320-gt": {
+  "sm": {
+   "w": 420,
+   "h": 262,
+   "base": "bmw-320-gt-420"
+  },
+  "lg": {
+   "w": 570,
+   "h": 356,
+   "base": "bmw-320-gt-800"
+  },
+  "png": "bmw-320-gt.png",
+  "w": 570,
+  "h": 356
+ },
+ "mercedes-cla": {
+  "sm": {
+   "w": 420,
+   "h": 262,
+   "base": "mercedes-cla-420"
+  },
+  "lg": {
+   "w": 570,
+   "h": 356,
+   "base": "mercedes-cla-800"
+  },
+  "png": "mercedes-cla.png",
+  "w": 570,
+  "h": 356
+ }
+}

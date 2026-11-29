@@ -1,0 +1,2 @@
+# Safety net if this whole folder is ever uploaded into a web root: deny everything outside public/.
+Require all denied

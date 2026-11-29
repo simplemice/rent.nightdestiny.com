@@ -1,0 +1,167 @@
+<?php
+
+/*
+ * Ordered, append-only schema migrations. Never edit an applied migration — add a new one.
+ * Each migration has SQL for SQLite and MySQL/MariaDB (>= 10.3 / MySQL >= 5.7).
+ * Dates are stored as 'Y-m-d H:i:s' in APP_TIMEZONE (Asia/Bangkok), matching how staff read them.
+ */
+
+return [
+    '2026_11_29_001_init' => [
+        'sqlite' => [
+            "CREATE TABLE booking_requests (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                public_id TEXT NOT NULL UNIQUE,
+                idempotency_key TEXT NOT NULL UNIQUE,
+                status TEXT NOT NULL DEFAULT 'new',
+                customer_name TEXT NOT NULL,
+                customer_phone TEXT NOT NULL,
+                customer_email TEXT NULL,
+                customer_messenger TEXT NULL,
+                customer_comment TEXT NULL,
+                car_id INTEGER NOT NULL,
+                car_name TEXT NOT NULL,
+                car_snapshot TEXT NOT NULL,
+                pickup_location_id INTEGER NOT NULL,
+                pickup_location TEXT NOT NULL,
+                return_location_id INTEGER NOT NULL,
+                return_location TEXT NOT NULL,
+                pickup_at TEXT NOT NULL,
+                return_at TEXT NOT NULL,
+                days INTEGER NOT NULL,
+                opt_insurance INTEGER NOT NULL DEFAULT 0,
+                opt_child_seat INTEGER NOT NULL DEFAULT 0,
+                opt_sim INTEGER NOT NULL DEFAULT 0,
+                price_per_day REAL NOT NULL,
+                price_rent REAL NOT NULL,
+                discount_percent INTEGER NOT NULL DEFAULT 0,
+                price_delivery REAL NOT NULL,
+                price_options REAL NOT NULL,
+                price_total REAL NOT NULL,
+                deposit REAL NOT NULL,
+                currency TEXT NOT NULL DEFAULT 'USD',
+                telegram_status TEXT NOT NULL DEFAULT 'pending',
+                telegram_message_id INTEGER NULL,
+                telegram_attempts INTEGER NOT NULL DEFAULT 0,
+                telegram_last_error TEXT NULL,
+                telegram_sent_at TEXT NULL,
+                source TEXT NOT NULL DEFAULT 'web',
+                ip_hash TEXT NULL,
+                user_agent TEXT NULL,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            'CREATE INDEX idx_br_status ON booking_requests(status)',
+            'CREATE INDEX idx_br_tg ON booking_requests(telegram_status)',
+            'CREATE INDEX idx_br_created ON booking_requests(created_at)',
+            'CREATE INDEX idx_br_dupe ON booking_requests(customer_phone, car_id, pickup_at)',
+            "CREATE TABLE booking_events (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                booking_id INTEGER NOT NULL REFERENCES booking_requests(id) ON DELETE CASCADE,
+                type TEXT NOT NULL,
+                detail TEXT NULL,
+                actor TEXT NULL,
+                created_at TEXT NOT NULL
+            )",
+            'CREATE INDEX idx_be_booking ON booking_events(booking_id)',
+            "CREATE TABLE admin_users (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                username TEXT NOT NULL UNIQUE,
+                password_hash TEXT NOT NULL,
+                is_active INTEGER NOT NULL DEFAULT 1,
+                last_login_at TEXT NULL,
+                created_at TEXT NOT NULL
+            )",
+            "CREATE TABLE rate_limits (
+                bucket TEXT PRIMARY KEY,
+                hits INTEGER NOT NULL,
+                reset_at INTEGER NOT NULL
+            )",
+        ],
+        'mysql' => [
+            "CREATE TABLE booking_requests (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                public_id VARCHAR(32) NOT NULL UNIQUE,
+                idempotency_key VARCHAR(64) NOT NULL UNIQUE,
+                status VARCHAR(16) NOT NULL DEFAULT 'new',
+                customer_name VARCHAR(120) NOT NULL,
+                customer_phone VARCHAR(32) NOT NULL,
+                customer_email VARCHAR(190) NULL,
+                customer_messenger VARCHAR(64) NULL,
+                customer_comment TEXT NULL,
+                car_id INT NOT NULL,
+                car_name VARCHAR(120) NOT NULL,
+                car_snapshot TEXT NOT NULL,
+                pickup_location_id INT NOT NULL,
+                pickup_location VARCHAR(120) NOT NULL,
+                return_location_id INT NOT NULL,
+                return_location VARCHAR(120) NOT NULL,
+                pickup_at DATETIME NOT NULL,
+                return_at DATETIME NOT NULL,
+                days INT NOT NULL,
+                opt_insurance TINYINT(1) NOT NULL DEFAULT 0,
+                opt_child_seat TINYINT(1) NOT NULL DEFAULT 0,
+                opt_sim TINYINT(1) NOT NULL DEFAULT 0,
+                price_per_day DECIMAL(10,2) NOT NULL,
+                price_rent DECIMAL(10,2) NOT NULL,
+                discount_percent INT NOT NULL DEFAULT 0,
+                price_delivery DECIMAL(10,2) NOT NULL,
+                price_options DECIMAL(10,2) NOT NULL,
+                price_total DECIMAL(10,2) NOT NULL,
+                deposit DECIMAL(10,2) NOT NULL,
+                currency CHAR(3) NOT NULL DEFAULT 'USD',
+                telegram_status VARCHAR(16) NOT NULL DEFAULT 'pending',
+                telegram_message_id BIGINT NULL,
+                telegram_attempts INT NOT NULL DEFAULT 0,
+                telegram_last_error VARCHAR(255) NULL,
+                telegram_sent_at DATETIME NULL,
+                source VARCHAR(16) NOT NULL DEFAULT 'web',
+                ip_hash CHAR(64) NULL,
+                user_agent VARCHAR(255) NULL,
+                created_at DATETIME NOT NULL,
+                updated_at DATETIME NOT NULL,
+                INDEX idx_br_status (status),
+                INDEX idx_br_tg (telegram_status),
+                INDEX idx_br_created (created_at),
+                INDEX idx_br_dupe (customer_phone, car_id, pickup_at)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "CREATE TABLE booking_events (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                booking_id INT UNSIGNED NOT NULL,
+                type VARCHAR(32) NOT NULL,
+                detail VARCHAR(255) NULL,
+                actor VARCHAR(64) NULL,
+                created_at DATETIME NOT NULL,
+                INDEX idx_be_booking (booking_id),
+                CONSTRAINT fk_be_booking FOREIGN KEY (booking_id) REFERENCES booking_requests(id) ON DELETE CASCADE
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "CREATE TABLE admin_users (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                username VARCHAR(64) NOT NULL UNIQUE,
+                password_hash VARCHAR(255) NOT NULL,
+                is_active TINYINT(1) NOT NULL DEFAULT 1,
+                last_login_at DATETIME NULL,
+                created_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "CREATE TABLE rate_limits (
+                bucket VARCHAR(128) PRIMARY KEY,
+                hits INT NOT NULL,
+                reset_at INT NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        ],
+    ],
+    '2026_11_30_002_booking_locale' => [
+        'sqlite' => ["ALTER TABLE booking_requests ADD COLUMN locale TEXT NOT NULL DEFAULT 'ru'"],
+        'mysql' => ["ALTER TABLE booking_requests ADD COLUMN locale VARCHAR(5) NOT NULL DEFAULT 'ru' AFTER customer_comment"],
+    ],
+    // Lead attribution for SEO/GEO measurement: first landing page of the visit + external referrer domain (no personal data).
+    '2026_11_30_003_booking_attribution' => [
+        'sqlite' => [
+            'ALTER TABLE booking_requests ADD COLUMN landing_page TEXT NULL',
+            'ALTER TABLE booking_requests ADD COLUMN referrer_host TEXT NULL',
+        ],
+        'mysql' => [
+            'ALTER TABLE booking_requests ADD COLUMN landing_page VARCHAR(255) NULL, ADD COLUMN referrer_host VARCHAR(120) NULL',
+        ],
+    ],
+];

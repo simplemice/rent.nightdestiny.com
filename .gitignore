@@ -1,44 +1,49 @@
-# Ignore EVERYTHING by default; only whitelisted site files are tracked
-*
+# rent.nightdestiny.com — only files the website needs are tracked.
+# Normal deny-list (the old "ignore everything + whitelist" style hid new folders such as v2/).
 
-# Allow git control files
-!.gitignore
-!.gitattributes
-!.github/
-
-# ---- Site files that belong in git ----
-!.htaccess
-!*.php
-!robots.txt
-!sitemap.xml
-!favicon.ico
-!composer.json
-!README.md
-!assets/
-!assets/**
-!app/
-!app/**
-!api/
-!api/**
-!vendor/
-!vendor/**
-
-# ---- Never track (even if matched above) ----
-# secrets / local config
-app/config.local.php
+# ---- Secrets & local configuration (never commit) ----
 .env
-yandex*
-# logs and backups
+.env.*
+!.env.example
+app/config.local.php
+
+# ---- Runtime data, logs ----
+v2/storage/*
+!v2/storage/.gitignore
 error_log
-*/error_log
+**/error_log
 *.log
-*.tgz
+
+# ---- Backups, archives, databases ----
 _backup*
-# audit / working documents (local only)
-SEO_AUDIT.md
-TECHNICAL_AUDIT.md
-SEO_CHANGES.md
-BUGFIXES.md
-GOOGLE_SEARCH_CONSOLE.md
-TEST_REPORT.md
-CHANGELOG.md
+*.tgz
+*.tar.gz
+*.zip
+*.sql
+*.sqlite
+*.sqlite-*
+
+# ---- Not part of the website: reports, docs, tests, dev tools ----
+# root audit/working reports (GOOGLE_SEARCH_CONSOLE.md, SEO_AUDIT.md, TEST_REPORT.md, ...); README stays
+/*.md
+!/README.md
+v2/docs/
+v2/tests/
+v2/tools/
+v2/bin/dev-server.sh
+v2/bin/mock-telegram.php
+
+# ---- Old site: Yandex verification file is uploaded to the server manually ----
+# (v2/public/yandex_*.html IS tracked — the new site serves it)
+/yandex*.html
+
+# ---- OS / editor ----
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+
+# ---- Unused font package (R-Spectr: not referenced by any page) ----
+assets/fonts/*Spectr*
+assets/fonts/personal use agreement.rtf
