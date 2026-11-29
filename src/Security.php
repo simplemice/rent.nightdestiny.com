@@ -146,10 +146,10 @@ final class Security
         header('Referrer-Policy: strict-origin-when-cross-origin');
         header('X-Frame-Options: SAMEORIGIN');
         header('Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()');
-        $csp = "default-src 'self'; img-src 'self' data: https://www.google-analytics.com https://www.googletagmanager.com https://*.gstatic.com; "
+        $csp = "default-src 'self'; img-src 'self' data: https://*.google-analytics.com https://*.googletagmanager.com https://*.gstatic.com; "
             ."style-src 'self' 'unsafe-inline'; font-src 'self'; "
-            ."script-src 'self' https://www.googletagmanager.com; "
-            ."connect-src 'self' https://www.google-analytics.com https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com; "
+            ."script-src 'self' https://*.googletagmanager.com; "
+            ."connect-src 'self' https://*.google-analytics.com https://*.analytics.google.com https://*.googletagmanager.com; "
             ."frame-ancestors 'self'; base-uri 'self'; form-action 'self'; object-src 'none'";
         header('Content-Security-Policy: '.$csp);
         if (self::isHttps()) {

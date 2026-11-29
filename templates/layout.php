@@ -23,8 +23,8 @@ $nav = [
 ];
 $langNames = ['en' => 'EN', 'ru' => 'RU'];
 $langFull = ['en' => 'English', 'ru' => 'Русский'];
-$gaLoad = Config::get('GA_LOAD_ID', 'G-8V98B9L0YW');
-$gaConfig = Config::get('GA_CONFIG_ID', 'G-7LP6NTXNHG');
+// GA4 web stream "Car Rent" (https://rent.nightdestiny.com). One ID for loading and config.
+$gaId = Config::get('GA_MEASUREMENT_ID', 'G-7LP6NTXNHG');
 $jsI18n = I18n::export(['js.sending', 'js.err_send', 'js.offline', 'js.server', 'v.car', 'v.name', 'v.phone', 'v.email', 'v.date_from', 'v.date_to', 'sum.days', 'r.plus_dep', 'r.notified', 'r.saved']);
 $jsI18n['v.min_days'] = __('v.min_days', \Rent\Rental::minDays());
 $jsI18n['hours'] = V::HOURS;
@@ -66,8 +66,8 @@ $jsI18n['hours'] = V::HOURS;
 <?php endforeach ?>
 <script type="application/json" id="i18n"><?=json_encode($jsI18n, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_AMP)?></script>
 <?php if (!Config::isDev() || Config::bool('GA_IN_DEV')): ?>
-<script async src="https://www.googletagmanager.com/gtag/js?id=<?=V::e($gaLoad)?>"></script>
-<script src="<?=V::asset('/assets/js/ga.js')?>" data-ga="<?=V::e($gaConfig)?>"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=<?=V::e($gaId)?>"></script>
+<script src="<?=V::asset('/assets/js/ga.js')?>" data-ga="<?=V::e($gaId)?>"></script>
 <?php endif ?>
 <script src="<?=V::asset('/assets/js/site.js')?>" defer></script>
 </head>
