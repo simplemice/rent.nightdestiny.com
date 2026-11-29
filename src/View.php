@@ -60,7 +60,7 @@ final class View
 
     public static function asset(string $path): string
     {
-        $file = APP_ROOT.'/public'.$path;
+        $file = APP_ROOT.$path;
 
         return $path.(is_file($file) ? '?v='.substr(md5((string)filemtime($file)), 0, 8) : '');
     }
@@ -96,7 +96,7 @@ final class View
     {
         static $m;
 
-        return $m ??= (json_decode((string)@file_get_contents(APP_ROOT.'/public/assets/img/cars/manifest.json'), true) ?: []);
+        return $m ??= (json_decode((string)@file_get_contents(APP_ROOT.'/assets/img/cars/manifest.json'), true) ?: []);
     }
 
     /** [width, height] of the large generated variant, or null. */
@@ -140,7 +140,7 @@ final class View
 
         // Fallback for images not in the manifest (e.g. gallery photos): original file + sibling .webp.
         $file = (string)$car['image'];
-        $dir = APP_ROOT.'/public/assets/img/cars/';
+        $dir = APP_ROOT.'/assets/img/cars/';
         $webp = preg_replace('/\.(png|jpe?g)$/i', '.webp', $file);
         $size = is_file($dir.$file) ? @getimagesize($dir.$file) : false;
         $attrs = $size ? ' width="'.(int)$size[0].'" height="'.(int)$size[1].'"' : '';

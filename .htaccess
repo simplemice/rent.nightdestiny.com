@@ -1,60 +1,45 @@
-# Apache config for rent.nightdestiny.com  (REVIEW BEFORE DEPLOY — tested locally with php:8.3-apache only)
-Options -Indexes
+# rent.nightdestiny.com — Apache rules. Document root = this folder. One entry point: index.php.
+Options -Indexes -MultiViews
 DirectoryIndex index.php
-ErrorDocument 404 /404.php
+AddDefaultCharset utf-8
 
 <IfModule mod_rewrite.c>
 RewriteEngine On
 
-# --- Canonical host + HTTPS (301). Works behind a proxy/CDN that sets X-Forwarded-Proto; no loops. ---
+# Canonical host + HTTPS (skipped for localhost). Works behind proxies that set X-Forwarded-Proto.
 RewriteCond %{HTTP_HOST} !^(localhost|127\.0\.0\.1)(:\d+)?$ [NC]
 RewriteCond %{HTTP:X-Forwarded-Proto} !https
 RewriteCond %{HTTPS} off
 RewriteRule ^ https://rent.nightdestiny.com%{REQUEST_URI} [L,R=301]
-
 RewriteCond %{HTTP_HOST} ^www\.rent\.nightdestiny\.com$ [NC]
 RewriteRule ^ https://rent.nightdestiny.com%{REQUEST_URI} [L,R=301]
 
-# --- /index.php -> / (no duplicate home URL) ---
-RewriteCond %{THE_REQUEST} \s/index\.php[\s?]
-RewriteRule ^index\.php$ / [L,R=301]
+# Internal folders and files are never served (code, data, database, logs, config, tools, backups).
+RewriteRule ^\.well-known/ - [L]
+RewriteRule (^|/)\. - [R=404,L]
+RewriteRule ^(src|templates|content|lang|data|database|bin|storage|tests|tools|deploy|docs|app|vendor|v2)(/|$) - [R=404,L]
+RewriteRule ^(_backup.*|README\.md|error_log)$ - [R=404,L]
 
-# --- sitemap.xml is generated; hide the script URL ---
-RewriteCond %{THE_REQUEST} \s/sitemap\.php[\s?]
-RewriteRule ^sitemap\.php$ /sitemap.xml [L,R=301]
-RewriteRule ^sitemap\.xml$ sitemap.php [L]
+# Old image URLs (shared in messengers / indexed by Google Images) → new location.
+RewriteRule ^assets/images/(.+)$ /assets/img/cars/$1 [L,R=301]
+
+# Only real static files are served directly; everything else (incl. any *.php URL) goes to index.php.
+RewriteCond %{REQUEST_FILENAME} !-f [OR]
+RewriteCond %{REQUEST_URI} \.php$
+RewriteRule ^ index.php [L,QSA]
 </IfModule>
 
-# --- Never serve logs, backups, VCS, config ---
-<FilesMatch "^(error_log|composer\.(json|lock)|README\.md|.*\.(md|tgz|log|bak|sql))$">
+<FilesMatch "(^\.|\.(log|sql|sqlite|bak|tgz|md|env|sh|py|mjs|conf)$)">
     Require all denied
 </FilesMatch>
-<FilesMatch "^\.(git|env|ht)">
-    Require all denied
-</FilesMatch>
-RedirectMatch 404 /\.git
 
 <IfModule mod_headers.c>
     Header always set X-Content-Type-Options "nosniff"
-    Header always set Referrer-Policy "strict-origin-when-cross-origin"
-    Header always set X-Frame-Options "SAMEORIGIN"
+    <FilesMatch "\.(css|js|webp|avif|png|jpe?g|svg|ico|woff2?)$">
+        Header set Cache-Control "public, max-age=31536000, immutable"
+    </FilesMatch>
 </IfModule>
 
 <IfModule mod_deflate.c>
-    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json application/xml image/svg+xml font/ttf font/otf
-</IfModule>
-
-# --- Browser caching for static assets (HTML/PHP stay uncached so prices/availability are never stale) ---
-<IfModule mod_expires.c>
-    ExpiresActive On
-    ExpiresByType image/webp "access plus 1 year"
-    ExpiresByType image/png "access plus 1 year"
-    ExpiresByType image/jpeg "access plus 1 year"
-    ExpiresByType image/svg+xml "access plus 1 year"
-    ExpiresByType image/x-icon "access plus 1 year"
-    ExpiresByType font/ttf "access plus 1 year"
-    ExpiresByType font/otf "access plus 1 year"
-    ExpiresByType font/woff "access plus 1 year"
-    ExpiresByType text/css "access plus 1 month"
-    ExpiresByType application/javascript "access plus 1 month"
+    AddOutputFilterByType DEFLATE text/html text/plain text/css application/javascript application/json application/xml image/svg+xml
 </IfModule>

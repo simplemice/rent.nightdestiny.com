@@ -1,9 +1,0 @@
-User-agent: *
-Allow: /
-Disallow: /api/
-Disallow: /app/
-Disallow: /vendor/
-Disallow: /cgi-bin/
-Crawl-delay: 5
-
-Sitemap: https://rent.nightdestiny.com/sitemap.xml
