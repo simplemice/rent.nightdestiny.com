@@ -59,7 +59,7 @@ krsort($byFee, SORT_NUMERIC);
       </div>
       <a class="link-arrow" href="<?=V::u('/cars/')?>"><?=__('home.all_n', $carCount)?> <?=V::icon('arrow')?></a>
     </div>
-    <div class="grid grid--cards">
+    <div class="grid grid--cards grid--popular">
       <?php foreach ($featured as $car): ?>
         <?=V::partial('partials/car-card', ['car' => $car, 'q' => $quotes[$car['id']], 'rental' => $rental, 'eager' => false])?>
       <?php endforeach ?>

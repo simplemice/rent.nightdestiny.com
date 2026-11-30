@@ -109,8 +109,11 @@ final class App
     {
         $rental = Rental::fromArray($_GET, $this->catalog);
         $cars = $this->catalog->availableCars($rental->from, $rental->to);
-        $featuredIds = array_map('intval', array_filter(explode(',', Config::get('FEATURED_CARS', '1,7,10,11,13,19'))));
-        $featured = array_values(array_filter(array_map(fn ($id) => $cars[$id] ?? null, $featuredIds)));
+        // "Popular cars": 3 random available cars, different on every page load.
+        $featured = array_values($cars);
+        shuffle($featured);
+        $featured = array_slice($featured, 0, 3);
+        header('Cache-Control: no-cache, private');   // browsers/Cloudflare must not keep one selection
         $collections = [];
         foreach (Facts::COLLECTIONS as $key) {
             $list = $this->facts->cars($key);

@@ -320,6 +320,8 @@ ul, ol { margin: 0; padding: 0; list-style: none; }
 .grid--cards { grid-template-columns: 1fr; }
 @media (min-width: 680px) { .grid--cards { grid-template-columns: repeat(2, 1fr); } }
 @media (min-width: 1060px) { .grid--cards { grid-template-columns: repeat(3, 1fr); } }
+/* home "Popular cars" shows 3: on 2-column tablets hide the 3rd so no card sits alone */
+@media (min-width: 680px) and (max-width: 1059px) { .grid--popular > :nth-child(3) { display: none; } }
 .tag { position: absolute; top: 14px; left: 14px; font-size: .75rem; font-weight: 700; padding: 5px 10px; border-radius: 999px; letter-spacing: .04em; }
 .tag--gold { background: var(--accent); color: var(--accent-ink); }
 .tag--line { left: auto; right: 14px; border: 1px solid var(--accent); color: var(--accent); background: rgba(11, 12, 15, .6); }
