@@ -24,7 +24,9 @@ $ok(strlen(Rent\Config::get('APP_KEY')) >= 32 || is_file(APP_ROOT.'/storage/app.
 
 $ok(is_writable(APP_ROOT.'/assets/uploads') || (!is_dir(APP_ROOT.'/assets/uploads') && is_writable(APP_ROOT.'/assets')), 'assets/uploads/ writable (admin photo uploads)', 'mkdir -p '.APP_ROOT.'/assets/uploads && chown -R '.$web.':'.$web.' '.APP_ROOT.'/assets/uploads');
 $ok(function_exists('imagewebp'), 'GD can write WebP (fast photos)', 'apt-get install php$v-gd && systemctl restart php$v-fpm');
-$ok((int)ini_get('upload_max_filesize') >= 8, 'upload limit '.ini_get('upload_max_filesize').' (CLI; web uses .user.ini = 10M)');
+// The website runs under PHP-FPM, which reads .user.ini (10M); command-line PHP has its own (usually 2M) limit — irrelevant for uploads.
+$ui = (string)@file_get_contents(APP_ROOT.'/.user.ini');
+$ok(str_contains($ui, 'upload_max_filesize = 10M'), 'photo upload limit 10M for the website (.user.ini)', 'git pull (restores .user.ini)');
 
 // storage ownership: every file must be writable by the web user
 $bad = [];
