@@ -11,6 +11,7 @@
    "base": "toyota-yaris-ativ-800"
   },
   "png": "toyota-yaris-ativ.png",
+  "src": "toyota_yaris_ativ.png",
   "w": 600,
   "h": 375
  },
@@ -26,6 +27,7 @@
    "base": "mazda-2-800"
   },
   "png": "mazda-2.png",
+  "src": "mazda2.png",
   "w": 800,
   "h": 559
  },
@@ -41,6 +43,7 @@
    "base": "toyota-yaris-ativ-2023-800"
   },
   "png": "toyota-yaris-ativ-2023.png",
+  "src": "ativ_new.png",
   "w": 800,
   "h": 533
  },
@@ -56,6 +59,7 @@
    "base": "toyota-vios-800"
   },
   "png": "toyota-vios.png",
+  "src": "toyota_vios.png",
   "w": 570,
   "h": 356
  },
@@ -71,6 +75,7 @@
    "base": "honda-city-800"
   },
   "png": "honda-city.png",
+  "src": "hondas.png",
   "w": 608,
   "h": 404
  },
@@ -86,6 +91,7 @@
    "base": "toyota-corolla-altis-800"
   },
   "png": "toyota-corolla-altis.png",
+  "src": "altis.png",
   "w": 800,
   "h": 417
  },
@@ -101,6 +107,7 @@
    "base": "toyota-camry-800"
   },
   "png": "toyota-camry.png",
+  "src": "camry.png",
   "w": 800,
   "h": 482
  },
@@ -116,6 +123,7 @@
    "base": "toyota-veloz-800"
   },
   "png": "toyota-veloz.png",
+  "src": "veloz.png",
   "w": 760,
   "h": 427
  },
@@ -131,6 +139,7 @@
    "base": "toyota-fortuner-800"
   },
   "png": "toyota-fortuner.png",
+  "src": "toyota_fortuner.png",
   "w": 570,
   "h": 356
  },
@@ -146,6 +155,7 @@
    "base": "toyota-corolla-cross-800"
   },
   "png": "toyota-corolla-cross.png",
+  "src": "cross.png",
   "w": 430,
   "h": 303
  },
@@ -161,6 +171,7 @@
    "base": "mg-zs-800"
   },
   "png": "mg-zs.png",
+  "src": "mg.png",
   "w": 708,
   "h": 338
  },
@@ -176,6 +187,7 @@
    "base": "hyundai-h1-vip-800"
   },
   "png": "hyundai-h1-vip.png",
+  "src": "hundai_h1.png",
   "w": 800,
   "h": 799
  },
@@ -191,6 +203,7 @@
    "base": "ford-ranger-800"
   },
   "png": "ford-ranger.png",
+  "src": "ranger.png",
   "w": 800,
   "h": 590
  },
@@ -206,6 +219,7 @@
    "base": "ford-everest-800"
   },
   "png": "ford-everest.png",
+  "src": "ford_everest.png",
   "w": 684,
   "h": 427
  },
@@ -221,6 +235,7 @@
    "base": "mitsubishi-pajero-800"
   },
   "png": "mitsubishi-pajero.png",
+  "src": "padgero.png",
   "w": 800,
   "h": 533
  },
@@ -236,6 +251,7 @@
    "base": "mitsubishi-xpander-800"
   },
   "png": "mitsubishi-xpander.png",
+  "src": "xpander.png",
   "w": 800,
   "h": 600
  },
@@ -251,6 +267,7 @@
    "base": "bmw-x1-800"
   },
   "png": "bmw-x1.png",
+  "src": "x1.png",
   "w": 800,
   "h": 800
  },
@@ -266,6 +283,7 @@
    "base": "bmw-x5-800"
   },
   "png": "bmw-x5.png",
+  "src": "x5.png",
   "w": 800,
   "h": 600
  },
@@ -281,6 +299,7 @@
    "base": "bmw-320-gt-800"
   },
   "png": "bmw-320-gt.png",
+  "src": "bmw_320_gt.png",
   "w": 570,
   "h": 356
  },
@@ -296,6 +315,7 @@
    "base": "mercedes-cla-800"
   },
   "png": "mercedes-cla.png",
+  "src": "mercedes_cla.png",
   "w": 570,
   "h": 356
  }

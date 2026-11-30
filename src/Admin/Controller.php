@@ -7,6 +7,7 @@ namespace Rent\Admin;
 use Rent\BookingRepository;
 use Rent\BookingService;
 use Rent\Catalog;
+use Rent\CatalogStore;
 use Rent\Db;
 use Rent\Pricing;
 use Rent\Security;
@@ -31,6 +32,7 @@ final class Controller
     public function handle(string $method, string $path): void
     {
         Security::startSession(true);
+        \Rent\I18n::set('ru');   // the admin panel is in Russian
         $path = rtrim($path, '/') ?: '/admin';
 
         if ($path === '/admin/login') {
@@ -41,6 +43,12 @@ final class Controller
         $user = $this->user();
         if (!$user) {
             $this->redirect('/admin/login');
+
+            return;
+        }
+        if ($method === 'POST' && !$_POST && (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 0) {
+            http_response_code(413);
+            echo 'Файл слишком большой для сервера (лимит PHP post_max_size). Уменьшите фото или увеличьте лимит. <a href="javascript:history.back()">Назад</a>';
 
             return;
         }
@@ -58,6 +66,14 @@ final class Controller
             (bool)preg_match('#^/admin/requests/(\d+)$#', $path, $m) && $method === 'GET' => $this->show((int)$m[1], $user),
             (bool)preg_match('#^/admin/requests/(\d+)/status$#', $path, $m) && $method === 'POST' => $this->setStatus((int)$m[1], $user),
             (bool)preg_match('#^/admin/requests/(\d+)/retry$#', $path, $m) && $method === 'POST' => $this->retry((int)$m[1], $user),
+            (bool)preg_match('#^/admin/requests/(\d+)/delete$#', $path, $m) && $method === 'POST' => $this->deleteRequests([(int)$m[1]], $user),
+            $path === '/admin/requests/bulk-delete' && $method === 'POST' => $this->deleteRequests((array)($_POST['ids'] ?? []), $user),
+            // ---- catalogue (universal CRUD, see Resources) ----
+            (bool)preg_match('#^/admin/(cars|regions|seasons)$#', $path, $m) && $method === 'GET' => $this->crudList($m[1], $user),
+            (bool)preg_match('#^/admin/(cars|regions|seasons)/(new|\d+)$#', $path, $m) => $this->crudForm($m[1], $m[2] === 'new' ? null : (int)$m[2], $method, $user),
+            (bool)preg_match('#^/admin/(cars|regions|seasons)/(\d+)/delete$#', $path, $m) && $method === 'POST' => $this->crudDelete($m[1], (int)$m[2], $user),
+            $path === '/admin/settings' => $this->settings($method, $user),
+            $path === '/admin/users' => $this->users($method, $user),
             default => $this->notFound(),
         };
     }
@@ -194,6 +210,143 @@ final class Controller
         $r = $this->service()->retryUndelivered();
         $this->flash("Повторная отправка: успешно {$r['sent']}, ошибок {$r['failed']}.");
         $this->redirect('/admin/');
+    }
+
+    // ------------------------------------------------------------------ booking delete
+
+    private function deleteRequests(array $ids, array $user): void
+    {
+        $n = $this->repo->delete($ids);
+        error_log('[admin] '.$user['username'].' deleted '.$n.' booking request(s)');
+        $this->flash($n ? "Удалено заявок: $n." : 'Ничего не выбрано.');
+        $this->redirect('/admin/');
+    }
+
+    // ------------------------------------------------------------------ universal CRUD
+
+    private function crudList(string $name, array $user): void
+    {
+        $res = Resources::get($name);
+        $crud = new Crud($res);
+        $extra = [];
+        if ($name === 'cars') {
+            // "Now" column: the per-day price customers see today (after discount × current season).
+            $cat = Catalog::instance();
+            $pricing = new Pricing($cat);
+            foreach ($crud->all() as $row) {
+                $c = $cat->car((int)$row['id']);
+                $extra[$row['id']] = $c ? View::money($pricing->quote($c, \Rent\Rental::defaults($cat))['per_day']) : '—';
+            }
+        }
+        $this->render('crud-list', ['user' => $user, 'name' => $name, 'res' => $res, 'rows' => $crud->all(), 'extra' => $extra,
+            'flash' => $this->flash(), 'seasonsWarning' => $this->seasonsWarning()]);
+    }
+
+    private function crudForm(string $name, ?int $id, string $method, array $user): void
+    {
+        $res = Resources::get($name);
+        $crud = new Crud($res);
+        $row = $id ? $crud->find($id) : $crud->blank();
+        if (!$row) {
+            $this->notFound();
+
+            return;
+        }
+        $errors = [];
+        if ($method === 'POST') {
+            [$newId, $errors, $data] = $crud->save($id, $_POST, $_FILES);
+            if (!$errors) {
+                error_log('[admin] '.$user['username'].' saved '.$name.' #'.$newId);
+                $this->flash('Сохранено.');
+                $this->redirect('/admin/'.$name.'/'.(!empty($_POST['_stay']) ? $newId : ''));
+
+                return;
+            }
+            $row = array_merge($row, $data, array_intersect_key($_POST, $res['fields']));
+        }
+        $this->render('crud-form', ['user' => $user, 'name' => $name, 'res' => $res, 'row' => $row, 'errors' => $errors, 'flash' => $this->flash()]);
+    }
+
+    private function crudDelete(string $name, int $id, array $user): void
+    {
+        $err = (new Crud(Resources::get($name)))->delete($id);
+        if (!$err) {
+            error_log('[admin] '.$user['username'].' deleted '.$name.' #'.$id);
+        }
+        $this->flash($err ?? 'Удалено.');
+        $this->redirect('/admin/'.$name.'/');
+    }
+
+    private function settings(string $method, array $user): void
+    {
+        $store = CatalogStore::default();
+        $fields = Resources::settings();
+        $values = $store->settings();
+        $errors = [];
+        if ($method === 'POST') {
+            foreach ($fields as $k => $f) {
+                $v = str_replace(',', '.', trim((string)($_POST[$k] ?? '')));
+                if (!is_numeric($v) || (isset($f['min']) && $v < $f['min']) || (isset($f['max']) && $v > $f['max'])) {
+                    $errors[$k] = 'Введите число'.(isset($f['min']) ? ' от '.$f['min'] : '').(isset($f['max']) ? ' до '.$f['max'] : '').'.';
+                }
+                $values[$k] = $v;
+            }
+            if (!$errors) {
+                foreach ($fields as $k => $f) {
+                    $store->saveSetting($k, (string)($values[$k] + 0));
+                }
+                $this->flash('Настройки сохранены.');
+                $this->redirect('/admin/settings');
+
+                return;
+            }
+        }
+        $this->render('settings', ['user' => $user, 'fields' => $fields, 'values' => $values, 'errors' => $errors, 'flash' => $this->flash()]);
+    }
+
+    private function users(string $method, array $user): void
+    {
+        $pdo = Db::pdo();
+        if ($method === 'POST') {
+            $action = (string)($_POST['action'] ?? '');
+            $uid = (int)($_POST['id'] ?? 0);
+            $pass = (string)($_POST['password'] ?? '');
+            if (in_array($action, ['add', 'password'], true) && strlen($pass) < 12) {
+                $this->flash('Пароль — минимум 12 символов.');
+            } elseif ($action === 'add') {
+                $name = trim((string)($_POST['username'] ?? ''));
+                if (!preg_match('/^[a-zA-Z0-9_.-]{3,64}$/', $name)) {
+                    $this->flash('Логин: 3–64 символа, латиница/цифры/._-');
+                } else {
+                    try {
+                        $pdo->prepare('INSERT INTO admin_users (username, password_hash, created_at) VALUES (?, ?, ?)')->execute([$name, password_hash($pass, PASSWORD_DEFAULT), Db::now()]);
+                        $this->flash("Пользователь $name добавлен.");
+                    } catch (\PDOException) {
+                        $this->flash('Такой логин уже есть.');
+                    }
+                }
+            } elseif ($action === 'password' && $uid) {
+                $pdo->prepare('UPDATE admin_users SET password_hash = ? WHERE id = ?')->execute([password_hash($pass, PASSWORD_DEFAULT), $uid]);
+                $this->flash('Пароль изменён.');
+            } elseif ($action === 'toggle' && $uid && $uid !== (int)$user['id']) {
+                $pdo->prepare('UPDATE admin_users SET is_active = 1 - is_active WHERE id = ?')->execute([$uid]);
+                $this->flash('Доступ изменён.');
+            } elseif ($action === 'toggle') {
+                $this->flash('Нельзя отключить самого себя.');
+            }
+            $this->redirect('/admin/users');
+
+            return;
+        }
+        $rows = $pdo->query('SELECT id, username, is_active, last_login_at, created_at FROM admin_users ORDER BY id')->fetchAll();
+        $this->render('users', ['user' => $user, 'rows' => $rows, 'flash' => $this->flash()]);
+    }
+
+    private function seasonsWarning(): ?\DateTimeImmutable
+    {
+        $end = Catalog::instance()->seasonsEnd();
+
+        return $end && $end < new \DateTimeImmutable('+60 days') ? $end : null;
     }
 
     private function service(): BookingService

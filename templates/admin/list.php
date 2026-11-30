@@ -6,9 +6,6 @@ use Rent\BookingRepository as R;
 $tgClass = ['sent' => 'ok', 'failed' => 'bad', 'pending' => 'warn', 'sending' => 'warn'];
 $pages = max(1, (int)ceil($total / 30));
 ?>
-<?php if ($seasonsWarning): ?>
-  <div class="alert alert--error">Сезонные коэффициенты в <code>data/periods.php</code> заканчиваются <?=$seasonsWarning->format('d.m.Y')?>. После этой даты цены считаются по базовому тарифу (×1). Продлите таблицу сезонов.</div>
-<?php endif ?>
 
 <div class="stats">
   <?php foreach (R::STATUSES as $k => $label): ?>
@@ -30,12 +27,17 @@ $pages = max(1, (int)ceil($total / 30));
   <?php endif ?>
 </div>
 
+<form method="post" action="/admin/requests/bulk-delete" id="bulk" data-confirm="Удалить выбранные заявки безвозвратно?">
+  <input type="hidden" name="_csrf" value="<?=V::e($csrf)?>">
+</form>
+<div class="bulk-bar"><button class="btn btn--danger btn--xs" type="submit" form="bulk" data-bulk-btn disabled>Удалить выбранные (<span data-bulk-count>0</span>)</button></div>
 <div class="table-wrap">
 <table class="admin-table">
-  <thead><tr><th>Заявка</th><th>Создана</th><th>Клиент</th><th>Телефон</th><th>Автомобиль</th><th>Подача</th><th>Возврат</th><th>Итого</th><th>Статус</th><th>Telegram</th></tr></thead>
+  <thead><tr><th><input type="checkbox" aria-label="Выбрать все" data-check-all></th><th>Заявка</th><th>Создана</th><th>Клиент</th><th>Телефон</th><th>Автомобиль</th><th>Подача</th><th>Возврат</th><th>Итого</th><th>Статус</th><th>Telegram</th></tr></thead>
   <tbody>
   <?php foreach ($rows as $b): ?>
     <tr>
+      <td><input type="checkbox" name="ids[]" value="<?=$b['id']?>" form="bulk" aria-label="Выбрать <?=V::e($b['public_id'])?>" data-check></td>
       <td><a href="/admin/requests/<?=$b['id']?>"><b><?=V::e($b['public_id'])?></b></a></td>
       <td><?=V::e(date('d.m.y H:i', strtotime($b['created_at'])))?></td>
       <td><?=V::e($b['customer_name'])?></td>
@@ -48,7 +50,7 @@ $pages = max(1, (int)ceil($total / 30));
       <td><span class="badge badge--<?=$tgClass[$b['telegram_status']] ?? 'warn'?>"><?=V::e(R::TG_STATUSES[$b['telegram_status']] ?? 'Отправляется')?></span></td>
     </tr>
   <?php endforeach ?>
-  <?php if (!$rows): ?><tr><td colspan="10" class="muted center">Заявок нет.</td></tr><?php endif ?>
+  <?php if (!$rows): ?><tr><td colspan="11" class="muted center">Заявок нет.</td></tr><?php endif ?>
   </tbody>
 </table>
 </div>

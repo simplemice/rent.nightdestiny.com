@@ -141,6 +141,21 @@ final class BookingRepository
         return true;
     }
 
+    /** Permanently delete requests (their history events are removed by ON DELETE CASCADE / explicitly for SQLite safety). */
+    public function delete(array $ids): int
+    {
+        $ids = array_values(array_unique(array_filter(array_map('intval', $ids))));
+        if (!$ids) {
+            return 0;
+        }
+        $in = implode(',', array_fill(0, count($ids), '?'));
+        $this->pdo->prepare("DELETE FROM booking_events WHERE booking_id IN ($in)")->execute($ids);
+        $st = $this->pdo->prepare("DELETE FROM booking_requests WHERE id IN ($in)");
+        $st->execute($ids);
+
+        return $st->rowCount();
+    }
+
     public function event(int $bookingId, string $type, ?string $detail, ?string $actor): void
     {
         $this->pdo->prepare('INSERT INTO booking_events (booking_id, type, detail, actor, created_at) VALUES (?, ?, ?, ?, ?)')

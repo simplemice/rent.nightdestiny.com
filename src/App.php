@@ -574,7 +574,7 @@ final class App
     public function indexablePaths(): array
     {
         $mtime = static fn (string $f) => @filemtime(APP_ROOT.'/'.$f) ?: time();
-        $data = max($mtime('data/cars.php'), $mtime('data/periods.php'), $mtime('data/car_meta.php'), $mtime('data/regions.php'));
+        $data = $this->catalog->lastModified();   // latest catalogue change in the admin
         $content = static fn (string $n) => max($mtime('content/en/'.$n.'.php'), $mtime('content/ru/'.$n.'.php'));
         $urls = [
             '/' => max($data, $content('pages')), '/cars/' => $data, '/locations/' => $content('locations'), '/guides/' => $content('guides'),

@@ -59,7 +59,7 @@ $jsI18n['hours'] = V::HOURS;
 <link rel="manifest" href="/assets/img/brand/site.webmanifest">
 <?php foreach ($lang === 'ru' ? ['manrope-9f286813-cyrillic.woff2', 'lora-a94aecf7-cyrillic.woff2'] : ['manrope-66cfc065-latin.woff2', 'lora-ecda3beb-latin.woff2'] as $font): ?><link rel="preload" href="/assets/fonts/<?=$font?>" as="font" type="font/woff2" crossorigin>
 <?php endforeach ?>
-<?php if (!empty($seo['preload_car'])): $pc = $seo['preload_car']; ?><link rel="preload" as="image" type="image/avif" imagesrcset="<?=V::e(V::carImagePath($pc, 420, 'avif'))?> 420w, <?=V::e(V::carImagePath($pc, 800, 'avif'))?> 800w" imagesizes="<?=V::e($seo['preload_sizes'] ?? '100vw')?>" fetchpriority="high">
+<?php if (!empty($seo['preload_car']) && V::carImagePath($seo['preload_car'], 420, 'avif')): $pc = $seo['preload_car']; ?><link rel="preload" as="image" type="image/avif" imagesrcset="<?=V::e(V::carImagePath($pc, 420, 'avif'))?> 420w, <?=V::e(V::carImagePath($pc, 800, 'avif'))?> 800w" imagesizes="<?=V::e($seo['preload_sizes'] ?? '100vw')?>" fetchpriority="high">
 <?php endif ?><link rel="stylesheet" href="<?=V::asset('/assets/css/site.css')?>">
 <?php foreach (($seo['schema'] ?? []) as $schema): ?>
 <script type="application/ld+json"><?=json_encode($schema, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP)?></script>

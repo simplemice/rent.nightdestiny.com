@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace Rent;
 
 /**
- * Read-only access to the business data files in data/ (cars, regions, periods, extras, texts).
- * Data files keep the exact format of the original app/payload/*.php so they can be synced 1:1.
+ * Read-only view of the catalogue for the public site: cars, delivery areas, seasons and settings (from the database,
+ * managed in /admin/) plus texts (data/translate.php, data/terms_en.php). One instance per request.
  */
 final class Catalog
 {
@@ -39,34 +39,85 @@ final class Catalog
 
     public static function instance(): self
     {
-        return self::$instance ??= new self(APP_ROOT.'/data');
+        if (self::$instance === null) {
+            $store = CatalogStore::default();
+            $store->seedIfEmpty(APP_ROOT.'/data');
+            self::$instance = new self($store, APP_ROOT.'/data');
+        }
+
+        return self::$instance;
     }
 
-    public function __construct(string $dir)
+    /** Use a specific catalogue (tests). */
+    public static function setInstance(self $c): void
     {
-        $meta = require $dir.'/car_meta.php';
-        foreach (require $dir.'/cars.php' as $id => $car) {
-            $id = (int)$id;
-            $m = $meta[$id] ?? [];
-            $car['id'] = $id;
-            $car['name'] = $m['name'] ?? trim((string)preg_replace('/\s+/', ' ', (string)$car['model']));
-            $car['slug'] = $m['slug'] ?? self::slugify($car['name']);
-            $car['category'] = $m['category'] ?? 'sedan';
-            $car['premium'] = !empty($m['premium']);
-            $car['gallery'] = $m['gallery'] ?? [];
-            $car['seats_n'] = self::seats($car['seats'] ?? '');
-            $car['price'] = (float)$car['price'];
-            $car['deposit'] = (float)$car['deposit'];
-            $car['discount'] = (int)$car['discount'];
-            $this->cars[$id] = $car;
+        self::$instance = $c;
+    }
+
+    /** Forget the cached instance (after admin edits within the same request, and in tests). */
+    public static function reset(): void
+    {
+        self::$instance = null;
+    }
+
+    /**
+     * Cars, delivery areas, seasons and settings come from the database (edited in /admin/).
+     * Texts (rental terms, reviews) stay in data/translate.php and data/terms_en.php.
+     */
+    public function __construct(CatalogStore $store, string $dir)
+    {
+        foreach ($store->cars() as $row) {
+            $id = (int)$row['id'];
+            $this->cars[$id] = [
+                'id' => $id,
+                'name' => (string)$row['name'],
+                'model' => (string)$row['model'],
+                'slug' => (string)$row['slug'],
+                'category' => isset(self::CATEGORIES[$row['category']]) ? (string)$row['category'] : 'sedan',
+                'premium' => (bool)$row['premium'],
+                'type' => (string)$row['category'],
+                'year' => $row['year'] !== null ? (string)$row['year'] : '',
+                'engine' => (string)$row['engine'],
+                'transmission' => (string)$row['transmission'],
+                'ac' => (int)$row['ac'],
+                'fuel' => (string)$row['fuel'],
+                'consumption' => (string)$row['consumption'],
+                'seats' => $row['seats'] !== null ? (string)$row['seats'] : '',
+                'seats_n' => $row['seats'] !== null ? (int)$row['seats'] : null,
+                'multimedia' => (string)$row['multimedia'],
+                'rating' => (string)$row['rating'],
+                'price' => (float)$row['price'],
+                'discount' => (int)$row['discount'],
+                'deposit' => (float)$row['deposit'],
+                'available' => [
+                    'start' => $row['available_from'] ? date('Y-m-d H:i', strtotime((string)$row['available_from'])) : '',
+                    'end' => $row['available_to'] ? date('Y-m-d H:i', strtotime((string)$row['available_to'])) : '',
+                ],
+                'image' => (string)$row['image'],
+                'gallery' => array_values(array_filter((array)json_decode((string)$row['gallery'], true), 'is_string')),
+                'tabs' => [],
+            ];
         }
-        foreach (require $dir.'/regions.php' as $id => $r) {
-            $this->regions[(int)$id] = ['id' => (int)$id, 'name' => (string)$r['name'], 'price' => (float)$r['price']];
+        foreach ($store->regions() as $r) {
+            $this->regions[(int)$r['id']] = ['id' => (int)$r['id'], 'name' => (string)$r['name'], 'price' => (float)$r['price']];
         }
-        $this->periods = require $dir.'/periods.php';
-        $this->extra = require $dir.'/extra.php';
+        // Same shape as the original data/periods.php (d.m.Y) — Pricing is unchanged.
+        $this->periods = array_map(fn ($p) => [
+            'start' => date('d.m.Y', strtotime((string)$p['start_date'])),
+            'end' => date('d.m.Y', strtotime((string)$p['end_date'])),
+            'ratio' => (float)$p['ratio'],
+        ], $store->seasons());
+        $this->extra = array_map(fn ($v) => is_numeric($v) ? $v + 0 : $v, $store->settings());
+        $this->lastModified = $store->lastModified();
         $this->texts = (require $dir.'/translate.php')['ru'] ?? [];
         $this->textsEn = is_file($dir.'/terms_en.php') ? require $dir.'/terms_en.php' : [];
+    }
+
+    private int $lastModified = 0;
+
+    public function lastModified(): int
+    {
+        return $this->lastModified;
     }
 
     /** @return array<int,array<string,mixed>> */
@@ -167,9 +218,20 @@ final class Catalog
         return '/cars/'.$car['id'].'-'.$car['slug'].'/';
     }
 
+    /** Public URL of a car image: plain file name = original photo in assets/img/cars/, "uploads/…" = uploaded in the admin. */
     public static function imageUrl(string $file): string
     {
+        if (str_contains($file, '/')) {
+            return '/assets/'.implode('/', array_map('rawurlencode', explode('/', ltrim($file, '/'))));
+        }
+
         return '/assets/img/cars/'.rawurlencode($file);
+    }
+
+    /** Absolute file path of a car image (see imageUrl). */
+    public static function imagePath(string $file): string
+    {
+        return APP_ROOT.(str_contains($file, '/') ? '/assets/'.ltrim($file, '/') : '/assets/img/cars/'.$file);
     }
 
     public static function seats(mixed $raw): ?int

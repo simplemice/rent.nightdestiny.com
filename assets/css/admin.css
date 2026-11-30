@@ -42,3 +42,32 @@
 .kv dt { color: var(--muted); }
 .kv dd { margin: 0; overflow-wrap: anywhere; }
 .timeline { display: grid; gap: 6px; font-size: .88rem; }
+/* universal admin */
+.admin-bar { flex-wrap: wrap; }
+.admin-nav { display: flex; flex-wrap: wrap; gap: 4px; }
+.admin-nav a { padding: 7px 12px; border-radius: 8px; color: var(--text); font-size: .9rem; }
+.admin-nav a:hover { color: var(--accent); }
+.admin-nav a[aria-current] { background: var(--accent); color: var(--accent-ink); }
+.page-title { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 8px; }
+.admin-table td.actions { display: flex; gap: 6px; align-items: center; }
+.admin-table td.actions form { margin: 0; }
+.admin-table tr.is-off td { opacity: .55; }
+.thumb { width: 72px; height: 44px; object-fit: contain; background: var(--ink-3); border-radius: 6px; }
+.btn--danger { background: transparent; color: var(--danger); border-color: rgba(224, 122, 106, .5); }
+.btn--danger:hover { background: rgba(224, 122, 106, .12); color: var(--danger); }
+.btn--danger[disabled] { opacity: .4; }
+.admin-form .form-grid { display: grid; gap: 4px 20px; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.admin-form .field--wide { grid-column: 1 / -1; }
+.admin-form input[type=file] { min-height: 0; padding: 10px; }
+.check-line { display: flex; align-items: center; gap: 10px; min-height: 50px; font-size: .95rem !important; color: var(--text) !important; letter-spacing: 0 !important; }
+.check-line input { width: 20px; height: 20px; accent-color: var(--accent); }
+.img-field { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+.preview { width: 220px; max-height: 140px; object-fit: contain; background: var(--ink-3); border-radius: 10px; padding: 6px; }
+.gallery-field { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 8px; }
+.gallery-item { display: flex; flex-direction: column; gap: 4px; font-size: .8rem; color: var(--muted); }
+.gallery-item img { width: 120px; height: 80px; object-fit: contain; background: var(--ink-3); border-radius: 8px; }
+.form-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+.danger-zone { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+.inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
+.inline-form input { width: auto; min-height: 36px; padding: 6px 10px; font-size: .9rem; }
+.bulk-bar { margin-bottom: 8px; }

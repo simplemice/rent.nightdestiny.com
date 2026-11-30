@@ -81,3 +81,9 @@ $rows = [
     <?php endforeach ?>
   </ul>
 </section>
+
+<form class="danger-zone" method="post" action="/admin/requests/<?=$b['id']?>/delete" data-confirm="Удалить заявку <?=V::e($b['public_id'])?> безвозвратно?">
+  <input type="hidden" name="_csrf" value="<?=V::e($csrf)?>">
+  <button class="btn btn--danger btn--sm" type="submit">Удалить заявку</button>
+  <span class="muted small">Например, тестовые или спам-заявки. Для отказа клиента лучше статус «Отменена» — история сохранится.</span>
+</form>

@@ -164,4 +164,105 @@ return [
             'ALTER TABLE booking_requests ADD COLUMN landing_page VARCHAR(255) NULL, ADD COLUMN referrer_host VARCHAR(120) NULL',
         ],
     ],
+    // Catalogue managed in the admin panel (cars, delivery areas, seasons, settings). Seeded once from data/*.php.
+    '2026_11_30_004_catalog' => [
+        'sqlite' => [
+            "CREATE TABLE cars (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                model TEXT NOT NULL DEFAULT '',
+                slug TEXT NOT NULL UNIQUE,
+                category TEXT NOT NULL DEFAULT 'sedan',
+                premium INTEGER NOT NULL DEFAULT 0,
+                year INTEGER NULL,
+                engine TEXT NOT NULL DEFAULT '',
+                transmission TEXT NOT NULL DEFAULT 'auto',
+                ac INTEGER NOT NULL DEFAULT 1,
+                fuel TEXT NOT NULL DEFAULT '',
+                consumption TEXT NOT NULL DEFAULT '',
+                seats INTEGER NULL,
+                multimedia TEXT NOT NULL DEFAULT '',
+                rating TEXT NOT NULL DEFAULT '',
+                price REAL NOT NULL,
+                discount INTEGER NOT NULL DEFAULT 0,
+                deposit REAL NOT NULL DEFAULT 0,
+                available_from TEXT NULL,
+                available_to TEXT NULL,
+                image TEXT NOT NULL DEFAULT '',
+                gallery TEXT NOT NULL DEFAULT '[]',
+                active INTEGER NOT NULL DEFAULT 1,
+                sort INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE TABLE regions (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                price REAL NOT NULL,
+                active INTEGER NOT NULL DEFAULT 1,
+                sort INTEGER NOT NULL DEFAULT 0,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE TABLE seasons (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                start_date TEXT NOT NULL,
+                end_date TEXT NOT NULL,
+                ratio REAL NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+            "CREATE TABLE settings (
+                name TEXT PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at TEXT NOT NULL
+            )",
+        ],
+        'mysql' => [
+            "CREATE TABLE cars (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(120) NOT NULL,
+                model VARCHAR(120) NOT NULL DEFAULT '',
+                slug VARCHAR(120) NOT NULL UNIQUE,
+                category VARCHAR(20) NOT NULL DEFAULT 'sedan',
+                premium TINYINT(1) NOT NULL DEFAULT 0,
+                year SMALLINT NULL,
+                engine VARCHAR(20) NOT NULL DEFAULT '',
+                transmission VARCHAR(20) NOT NULL DEFAULT 'auto',
+                ac TINYINT(1) NOT NULL DEFAULT 1,
+                fuel VARCHAR(40) NOT NULL DEFAULT '',
+                consumption VARCHAR(40) NOT NULL DEFAULT '',
+                seats TINYINT NULL,
+                multimedia VARCHAR(120) NOT NULL DEFAULT '',
+                rating VARCHAR(20) NOT NULL DEFAULT '',
+                price DECIMAL(10,2) NOT NULL,
+                discount INT NOT NULL DEFAULT 0,
+                deposit DECIMAL(10,2) NOT NULL DEFAULT 0,
+                available_from DATETIME NULL,
+                available_to DATETIME NULL,
+                image VARCHAR(255) NOT NULL DEFAULT '',
+                gallery TEXT NOT NULL,
+                active TINYINT(1) NOT NULL DEFAULT 1,
+                sort INT NOT NULL DEFAULT 0,
+                updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "CREATE TABLE regions (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                name VARCHAR(120) NOT NULL,
+                price DECIMAL(10,2) NOT NULL,
+                active TINYINT(1) NOT NULL DEFAULT 1,
+                sort INT NOT NULL DEFAULT 0,
+                updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "CREATE TABLE seasons (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                start_date DATE NOT NULL,
+                end_date DATE NOT NULL,
+                ratio DECIMAL(6,3) NOT NULL,
+                updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            "CREATE TABLE settings (
+                name VARCHAR(64) PRIMARY KEY,
+                value TEXT NOT NULL,
+                updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        ],
+    ],
 ];

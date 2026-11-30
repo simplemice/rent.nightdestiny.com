@@ -99,10 +99,21 @@ final class View
         return $m ??= (json_decode((string)@file_get_contents(APP_ROOT.'/assets/img/cars/manifest.json'), true) ?: []);
     }
 
+    /** Pre-built responsive variants for this car — only while its photo is still the one they were built from. */
+    private static function manifestEntry(array $car): ?array
+    {
+        if ($car['image_override'] ?? false) {
+            return null;
+        }
+        $e = self::imageManifest()[$car['slug'] ?? ''] ?? null;
+
+        return $e && ($e['src'] ?? null) === ($car['image'] ?? '') ? $e : null;
+    }
+
     /** [width, height] of the large generated variant, or null. */
     public static function carImageSize(array $car): ?array
     {
-        $e = self::imageManifest()[$car['slug'] ?? ''] ?? null;
+        $e = self::manifestEntry($car);
 
         return $e ? [(int)$e['lg']['w'], (int)$e['lg']['h']] : null;
     }
@@ -110,9 +121,9 @@ final class View
     /** Path of a generated variant ($width 420|800, $fmt avif|webp) or the descriptive PNG ($fmt png), null if not built. */
     public static function carImagePath(array $car, int $width = 800, string $fmt = 'webp'): ?string
     {
-        $e = self::imageManifest()[$car['slug'] ?? ''] ?? null;
-        if (!$e || ($car['image_override'] ?? false)) {
-            return null;
+        $e = self::manifestEntry($car);
+        if (!$e) {
+            return $fmt === 'png' ? Catalog::imageUrl((string)$car['image']) : null;
         }
 
         return '/assets/img/cars/'.($fmt === 'png' ? $e['png'] : ($width <= 420 ? $e['sm'] : $e['lg'])['base'].'.'.$fmt);
@@ -127,7 +138,7 @@ final class View
     {
         $alt = __('img.alt', $car['name']);
         $load = $eager ? ' fetchpriority="high"' : ' loading="lazy" decoding="async"';
-        $e = (($car['image_override'] ?? false) ? null : (self::imageManifest()[$car['slug'] ?? ''] ?? null));
+        $e = self::manifestEntry($car);
         if ($e) {
             $set = static fn (string $fmt) => '/assets/img/cars/'.$e['sm']['base'].'.'.$fmt.' '.$e['sm']['w'].'w, /assets/img/cars/'.$e['lg']['base'].'.'.$fmt.' '.$e['lg']['w'].'w';
 
@@ -138,14 +149,13 @@ final class View
                 .'</picture>';
         }
 
-        // Fallback for images not in the manifest (e.g. gallery photos): original file + sibling .webp.
+        // Uploaded photos and gallery images: file + sibling .webp.
         $file = (string)$car['image'];
-        $dir = APP_ROOT.'/assets/img/cars/';
-        $webp = preg_replace('/\.(png|jpe?g)$/i', '.webp', $file);
-        $size = is_file($dir.$file) ? @getimagesize($dir.$file) : false;
+        $webp = (string)preg_replace('/\.(png|jpe?g)$/i', '.webp', $file);
+        $size = is_file(Catalog::imagePath($file)) ? @getimagesize(Catalog::imagePath($file)) : false;
         $attrs = $size ? ' width="'.(int)$size[0].'" height="'.(int)$size[1].'"' : '';
         $html = '<picture>';
-        if ($webp !== $file && is_file($dir.$webp)) {
+        if ($webp !== $file && is_file(Catalog::imagePath($webp))) {
             $html .= '<source type="image/webp" srcset="'.self::e(Catalog::imageUrl($webp)).'">';
         }
 

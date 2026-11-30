@@ -36,7 +36,7 @@ final class Rental
 
     public static function minDays(): int
     {
-        return max(1, Config::int('MIN_RENTAL_DAYS', 3));
+        return max(1, (int)(Catalog::instance()->extra('min_rental_days') ?? Config::int('MIN_RENTAL_DAYS', 3)));
     }
 
     /**

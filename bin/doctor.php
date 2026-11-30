@@ -15,12 +15,16 @@ $ok = static fn (bool $c, string $m, string $fix = '') => print(($c ? "  OK    "
 echo "rent.nightdestiny.com — server check (as ".(function_exists('posix_getpwuid') ? posix_getpwuid(posix_geteuid())['name'] : '?').")\n";
 $ok(PHP_VERSION_ID >= 80100, 'PHP '.PHP_VERSION.' (need 8.1+)');
 $v = PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
-foreach (['pdo_sqlite' => 'sqlite3', 'mbstring' => 'mbstring', 'curl' => 'curl'] as $ext => $pkg) {
+foreach (['pdo_sqlite' => 'sqlite3', 'mbstring' => 'mbstring', 'curl' => 'curl', 'gd' => 'gd'] as $ext => $pkg) {
     $ok(extension_loaded($ext), "extension $ext", "apt-get update && apt-get install php$v-$pkg && systemctl restart php$v-fpm");
 }
 $ok(is_file(APP_ROOT.'/.env'), '.env exists', 'cp .env.example .env && nano .env');
 $ok(Rent\Config::env() === 'production', 'APP_ENV=production (now: '.Rent\Config::env().')', 'set APP_ENV=production in .env');
 $ok(strlen(Rent\Config::get('APP_KEY')) >= 32 || is_file(APP_ROOT.'/storage/app.key'), 'APP_KEY set (or auto-generated in storage/app.key)');
+
+$ok(is_writable(APP_ROOT.'/assets/uploads') || (!is_dir(APP_ROOT.'/assets/uploads') && is_writable(APP_ROOT.'/assets')), 'assets/uploads/ writable (admin photo uploads)', 'mkdir -p '.APP_ROOT.'/assets/uploads && chown -R '.$web.':'.$web.' '.APP_ROOT.'/assets/uploads');
+$ok(function_exists('imagewebp'), 'GD can write WebP (fast photos)', 'apt-get install php$v-gd && systemctl restart php$v-fpm');
+$ok((int)ini_get('upload_max_filesize') >= 8, 'upload limit '.ini_get('upload_max_filesize').' (CLI; web uses .user.ini = 10M)');
 
 // storage ownership: every file must be writable by the web user
 $bad = [];

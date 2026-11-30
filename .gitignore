@@ -5,7 +5,8 @@
 .env.*
 !.env.example
 
-# ---- Runtime data: database, logs, sessions ----
+# ---- Runtime data: database, logs, sessions, admin uploads ----
+assets/uploads/
 storage/*
 !storage/.gitignore
 error_log

@@ -20,12 +20,14 @@ MISSING=""
 echo "$MODS" | grep -qx 'pdo_sqlite' || MISSING="$MISSING php$PHPV-sqlite3"
 echo "$MODS" | grep -qx 'mbstring'   || MISSING="$MISSING php$PHPV-mbstring"
 echo "$MODS" | grep -qx 'curl'       || MISSING="$MISSING php$PHPV-curl"
+echo "$MODS" | grep -qx 'gd'         || MISSING="$MISSING php$PHPV-gd"   # photo uploads in the admin
 if [ -n "$MISSING" ]; then
   echo "Installing missing PHP extensions:$MISSING"
   # Refresh package lists first (an old index points to removed versions → 404), then keep all php packages on one version.
   apt-get update -qq
   apt-get install -y $MISSING
   apt-get install -y --only-upgrade "php$PHPV-*" >/dev/null 2>&1 || true
+  systemctl restart "php$PHPV-fpm" 2>/dev/null || true
   systemctl restart "php$PHPV-fpm" 2>/dev/null || true
   php -m 2>/dev/null | tr 'A-Z' 'a-z' | grep -qx 'pdo_sqlite' && echo "PHP extensions installed, PHP-FPM restarted." \
     || echo "WARNING: pdo_sqlite still missing — run: apt-get update && apt-get install php$PHPV-sqlite3"
@@ -78,7 +80,7 @@ cat <<EOF
     root $ROOT;
     index index.php;
     charset utf-8;
-    client_max_body_size 1m;
+    client_max_body_size 12m;   # admin photo uploads (PHP limits: .user.ini)
 
     gzip on;
     gzip_types text/css application/javascript application/json application/xml text/plain image/svg+xml;
@@ -148,7 +150,7 @@ done
 # PHP must be able to write storage/ (database, sessions, logs, app key). git pull as root leaves it owned by root.
 FPM_USER=$(grep -hE "^\s*user\s*=" /etc/php/*/fpm/pool.d/www.conf 2>/dev/null | head -1 | sed -E 's/.*=\s*//' || true)
 FPM_USER=${FPM_USER:-www-data}
-mkdir -p storage && chown -R "$FPM_USER":"$FPM_USER" storage && chmod -R u+rwX storage && echo "storage/ owned by $FPM_USER"
+mkdir -p storage assets/uploads && chown -R "$FPM_USER":"$FPM_USER" storage assets/uploads && chmod -R u+rwX storage assets/uploads && echo "storage/ + assets/uploads/ owned by $FPM_USER"
 
 # Behind Cloudflare: use the real visitor IP for the booking spam limit.
 if [ -f .env ] && ! grep -q '^TRUST_PROXY=' .env; then echo "TRUST_PROXY=true" >> .env && echo "Added TRUST_PROXY=true to .env"; fi
