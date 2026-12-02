@@ -30,7 +30,7 @@ final class Resources
                 'title' => 'Автомобили',
                 'item' => 'автомобиль',
                 'order' => 'sort, id',
-                'help' => 'Цена на сайте = базовая цена − скидка, × сезонный коэффициент (раздел «Сезоны»). Колонка «Сейчас» показывает цену за сутки, которую видят клиенты сегодня.',
+                'help' => 'Цена на сайте = базовая цена − скидка, × сезонный коэффициент (раздел «Сезоны»). Все цены — в батах (THB). Колонка «Сейчас» показывает цену за сутки, которую видят клиенты сегодня (฿ и справочно USD).',
                 'fields' => [
                     'image' => ['label' => 'Фото', 'type' => 'image', 'list' => true, 'help' => 'JPG, PNG или WebP до 10 МБ. Лучше всего — авто на прозрачном или однотонном фоне.'],
                     'name' => ['label' => 'Название', 'type' => 'text', 'required' => true, 'list' => true, 'help' => 'Как на сайте, например «Toyota Fortuner».'],
@@ -38,9 +38,9 @@ final class Resources
                     'category' => ['label' => 'Категория', 'type' => 'select', 'options' => $cats, 'required' => true, 'list' => true],
                     'premium' => ['label' => 'Премиум', 'type' => 'checkbox'],
                     'active' => ['label' => 'Показывать на сайте', 'type' => 'checkbox', 'default' => 1, 'list' => true],
-                    'price' => ['label' => 'Базовая цена, $/сутки', 'type' => 'number', 'step' => '0.01', 'min' => 1, 'required' => true, 'list' => true, 'help' => 'До скидки и сезонного коэффициента.'],
+                    'price' => ['label' => 'Базовая цена, ฿/сутки', 'type' => 'number', 'step' => '1', 'min' => 1, 'required' => true, 'list' => true, 'help' => 'В батах — это и есть цена на сайте. Цена в USD (вторая строка) считается автоматически по курсу. До скидки и сезонного коэффициента.'],
                     'discount' => ['label' => 'Скидка, %', 'type' => 'number', 'step' => '1', 'min' => 0, 'max' => 90, 'default' => 0, 'list' => true],
-                    'deposit' => ['label' => 'Депозит, $', 'type' => 'number', 'step' => '1', 'min' => 0, 'default' => 0, 'list' => true],
+                    'deposit' => ['label' => 'Депозит, ฿', 'type' => 'number', 'step' => '1', 'min' => 0, 'default' => 0, 'list' => true],
                     'year' => ['label' => 'Год выпуска', 'type' => 'number', 'min' => 1990, 'max' => 2100],
                     'seats' => ['label' => 'Мест', 'type' => 'number', 'min' => 1, 'max' => 20],
                     'engine' => ['label' => 'Двигатель, л', 'type' => 'text', 'help' => 'Например 1.5'],
@@ -64,7 +64,7 @@ final class Resources
                 'help' => 'Стоимость указывается за одну подачу или один возврат. Клиент платит подачу района получения + возврат района возврата.',
                 'fields' => [
                     'name' => ['label' => 'Район', 'type' => 'text', 'required' => true, 'list' => true],
-                    'price' => ['label' => 'Подача / возврат, $', 'type' => 'number', 'step' => '0.01', 'min' => 0, 'required' => true, 'list' => true],
+                    'price' => ['label' => 'Подача / возврат, ฿', 'type' => 'number', 'step' => '1', 'min' => 0, 'required' => true, 'list' => true],
                     'active' => ['label' => 'Доступен для выбора', 'type' => 'checkbox', 'default' => 1, 'list' => true],
                     'sort' => ['label' => 'Порядок в списке', 'type' => 'number', 'step' => '1', 'default' => 100, 'list' => true],
                 ],
@@ -94,8 +94,8 @@ final class Resources
     {
         return [
             'insurance' => ['label' => 'Расширенная страховка, % от стоимости аренды', 'type' => 'number', 'step' => '0.1', 'min' => 0, 'max' => 100],
-            'baby_chair' => ['label' => 'Детское кресло, $ в сутки', 'type' => 'number', 'step' => '0.01', 'min' => 0],
-            'sim' => ['label' => 'SIM-карта, $ за аренду', 'type' => 'number', 'step' => '0.01', 'min' => 0],
+            'baby_chair' => ['label' => 'Детское кресло, ฿ в сутки', 'type' => 'number', 'step' => '1', 'min' => 0],
+            'sim' => ['label' => 'SIM-карта, ฿ за аренду', 'type' => 'number', 'step' => '1', 'min' => 0],
             'extra_hour' => ['label' => 'Доп. сутки, если возврат позже на N часов', 'type' => 'number', 'step' => '1', 'min' => 0, 'max' => 23],
             'min_rental_days' => ['label' => 'Минимальный срок аренды, суток', 'type' => 'number', 'step' => '1', 'min' => 1, 'max' => 60],
         ];

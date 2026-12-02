@@ -45,7 +45,7 @@ $pages = max(1, (int)ceil($total / 30));
       <td><?=V::e($b['car_name'])?></td>
       <td><?=V::e(date('d.m.y H:i', strtotime($b['pickup_at'])))?></td>
       <td><?=V::e(date('d.m.y H:i', strtotime($b['return_at'])))?></td>
-      <td><?=V::money($b['price_total'])?></td>
+      <td><?=V::amount($b['price_total'], (string)$b['currency'])?></td>
       <td><span class="badge badge--<?=V::e($b['status'])?>"><?=V::e(R::STATUSES[$b['status']] ?? $b['status'])?></span></td>
       <td><span class="badge badge--<?=$tgClass[$b['telegram_status']] ?? 'warn'?>"><?=V::e(R::TG_STATUSES[$b['telegram_status']] ?? 'Отправляется')?></span></td>
     </tr>

@@ -50,26 +50,39 @@ final class View
         return htmlspecialchars((string)$v, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
     }
 
-    public static function money(float|int|string $v): string
-    {
-        $v = (float)$v;
-        $sep = I18n::locale() === 'ru' ? ' ' : ',';
-
-        return '$'.(floor($v) == $v ? number_format($v, 0, '.', $sep) : number_format($v, 2, '.', $sep));
-    }
-
-    /** Rental price shown to visitors: USD source amount → whole baht ("฿1,630" / "฿1 630"). */
-    public static function thb(float|int|string $usd): string
+    /** Price in Thai baht — THE site currency: all prices are stored and entered in THB ("฿1,635" / "฿1 635"). */
+    public static function money(float|int|string $thb): string
     {
         $sep = I18n::locale() === 'ru' ? "\u{00A0}" : ',';
 
-        return '฿'.number_format(Currency::thb($usd), 0, '.', $sep);
+        return '฿'.number_format((float)round((float)$thb), 0, '.', $sep);
     }
 
-    /** Secondary reference line: "From: $48 USD /day". */
-    public static function usdFrom(float|int|string $usd): string
+    /** Secondary reference currency, calculated from THB at the current rate: "$48" (whole dollars from $10, else cents). */
+    public static function usd(float|int|string $thb): string
     {
-        return __('price.from_usd', self::money($usd)).' '.__('price.per_day');
+        $u = Currency::usd((float)$thb);
+        $sep = I18n::locale() === 'ru' ? "\u{00A0}" : ',';
+
+        return '$'.number_format($u, $u >= 10 ? 0 : 2, '.', $sep);
+    }
+
+    /** "฿5,110 (≈ $150)" */
+    public static function moneyUsd(float|int|string $thb): string
+    {
+        return self::money($thb).' (≈ '.self::usd($thb).')';
+    }
+
+    /** Secondary price line: "From: $48 USD /day". */
+    public static function usdFrom(float|int|string $thb): string
+    {
+        return __('price.from_usd', self::usd($thb)).' '.__('price.per_day');
+    }
+
+    /** Amount of a stored booking: old requests are in USD, new ones in THB. */
+    public static function amount(float|int|string $v, string $currency = 'THB'): string
+    {
+        return $currency === 'USD' ? '$'.number_format((float)$v, floor((float)$v) == (float)$v ? 0 : 2, '.', ',') : self::money($v);
     }
 
     public static function asset(string $path): string

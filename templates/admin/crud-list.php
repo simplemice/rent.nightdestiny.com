@@ -32,6 +32,8 @@ $cols = array_filter($res['fields'], fn ($f) => !empty($f['list']));
             <?=V::e($v ? date('d.m.Y', strtotime((string)$v)) : '—')?>
           <?php elseif ($k === 'name'): ?>
             <a href="/admin/<?=$name?>/<?=$r['id']?>"><b><?=V::e($v)?></b></a>
+          <?php elseif ($k === 'price' && $name === 'cars'): ?>
+            <?=V::money((float)$v)?> <span class="muted">· <?=V::usd((float)$v)?></span>
           <?php elseif ($k === 'price' || $k === 'deposit'): ?>
             <?=V::money((float)$v)?>
           <?php elseif ($k === 'discount'): ?>

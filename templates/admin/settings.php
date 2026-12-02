@@ -9,7 +9,7 @@ $next = $fx['fetched_at'] && $fx['auto_enabled'] ? date('d.m.Y H:i', strtotime((
 ?>
 <section class="panel admin-form" id="fx">
   <h1 class="h2">Курс USD / THB</h1>
-  <p class="muted small">Цены хранятся и вводятся в USD. На сайте основной валютой показываются баты: THB = USD × курс, округление до целого бата. Курс один для всего сайта и админки.</p>
+  <p class="muted small">Все цены хранятся и вводятся в батах (THB) — это основная валюта сайта. Курс нужен только для второй, справочной строки в USD: USD = THB ÷ курс. Курс один для всего сайта и админки.</p>
   <dl class="fx-rows">
     <div><dt>Сейчас на сайте</dt><dd><b>1 USD = <?=$rateStr($fxRate)?> THB</b> <span class="badge <?= $fxSource === 'manual' ? 'badge--warn' : ($fxSource === 'auto' ? 'badge--ok' : 'badge--bad') ?>"><?=V::e($srcLabel)?></span></dd></div>
     <div><dt>Автоматический курс (кэш)</dt><dd><?= $fx['rate'] ? '1 USD = '.$rateStr($fx['rate']).' THB' : '—' ?><?= $fxSource === 'manual' && $fx['rate'] ? ' <span class="muted">(не используется, пока включён ручной курс)</span>' : '' ?></dd></div>
@@ -57,7 +57,7 @@ $next = $fx['fetched_at'] && $fx['auto_enabled'] ? date('d.m.Y H:i', strtotime((
 
   <h2 class="h3">Предпросмотр на сайте</h2>
   <div class="form-grid">
-    <div class="field"><label for="fx-p">Цена, USD/сутки</label><input id="fx-p" type="number" step="0.01" min="1" value="48" data-fx-price></div>
+    <div class="field"><label for="fx-p">Цена, ฿/сутки</label><input id="fx-p" type="number" step="1" min="1" value="1635" data-fx-price></div>
     <div class="field"><label for="fx-d">Скидка, %</label><input id="fx-d" type="number" step="1" min="0" max="90" value="10" data-fx-discount></div>
   </div>
   <div class="price-preview" data-price-preview data-url="/admin/price-preview" data-use-rate></div>

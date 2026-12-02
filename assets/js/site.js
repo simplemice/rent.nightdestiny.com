@@ -89,11 +89,10 @@
           if (my !== seq || !d || !d.quote) { return; }
           var q = d.quote, f = d.fmt;
           setText('[data-q="days_label"]', t('sum.days', q.days, f.per_day));
-          ['rent', 'delivery', 'options', 'total'].forEach(function (k) {
+          ['rent', 'delivery', 'options', 'total', 'deposit'].forEach(function (k) {
             setText('[data-q="' + k + '"]', f[k]);
             setText('[data-q="' + k + '_usd"]', f[k + '_usd']);
           });
-          setText('[data-q="deposit"]', f.deposit);
           var row = $('[data-q-row="options"]', form); if (row) { row.hidden = !(q.options > 0); }
           setText('[data-opt="insurance"]', '+' + f.insurance);
           setText('[data-opt="child_seat"]', '+' + f.child_seat);

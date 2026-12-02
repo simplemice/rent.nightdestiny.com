@@ -97,7 +97,7 @@ return function (Facts $F): array {
 
             return [
                 ['q' => 'How much does it cost to rent the '.$car['name'].' in Phuket?',
-                 'a' => 'From '.V::thb($q['per_day']).' per day in the current season'.($q['discount_percent'] ? ' (including a '.$q['discount_percent'].'% discount)' : '').'. The exact total for your dates, including delivery and extras, is calculated in the booking form.'],
+                 'a' => 'From '.V::money($q['per_day']).' per day in the current season'.($q['discount_percent'] ? ' (including a '.$q['discount_percent'].'% discount)' : '').'. The exact total for your dates, including delivery and extras, is calculated in the booking form.'],
                 ['q' => 'What deposit is required for the '.$car['name'].'?',
                  'a' => 'The refundable deposit is '.V::money($car['deposit']).'.'],
                 ['q' => 'How many people does the '.$car['name'].' seat?',

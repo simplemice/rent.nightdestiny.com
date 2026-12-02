@@ -6,6 +6,39 @@
  * Dates are stored as 'Y-m-d H:i:s' in APP_TIMEZONE (Asia/Bangkok), matching how staff read them.
  */
 
+
+/*
+ * One-off: THB becomes the base currency. Converts the USD catalogue values that already exist in the database
+ * (car price + deposit, delivery fees, child seat, SIM) to THB — rate × USD, rounded to 10 baht — and keeps the original
+ * USD numbers in usd_price_backup. Old booking requests stay as they were (their `currency` column says USD).
+ * Rate: the stored automatic rate if there is one, otherwise FX_FALLBACK_RATE (default 34).
+ */
+$usdToThb = static function (\PDO $pdo): void {
+    $rate = null;
+    try {
+        $r = $pdo->query('SELECT rate FROM fx_state WHERE id = 1')->fetchColumn();
+        $rate = \Rent\Currency::valid($r) ? (float)$r : null;
+    } catch (\Throwable $e) {
+    }
+    $rate ??= \Rent\Currency::fallback();
+    $now = \Rent\Db::now();
+    $pdo->exec('CREATE TABLE IF NOT EXISTS usd_price_backup (tbl VARCHAR(20) NOT NULL, row_id VARCHAR(64) NOT NULL, col VARCHAR(20) NOT NULL, usd_value DECIMAL(12,4) NOT NULL, rate DECIMAL(12,6) NOT NULL, created_at VARCHAR(19) NOT NULL)');
+    $bak = $pdo->prepare('INSERT INTO usd_price_backup (tbl, row_id, col, usd_value, rate, created_at) VALUES (?, ?, ?, ?, ?, ?)');
+    $jobs = [
+        ['cars', 'id', ['price', 'deposit'], ''],
+        ['regions', 'id', ['price'], ''],
+        ['settings', 'name', ['value'], " WHERE name IN ('baby_chair', 'sim')"],
+    ];
+    foreach ($jobs as [$tbl, $key, $cols, $where]) {
+        foreach ($pdo->query("SELECT $key, ".implode(', ', $cols)." FROM $tbl$where")->fetchAll(\PDO::FETCH_ASSOC) as $row) {
+            foreach ($cols as $col) {
+                $bak->execute([$tbl, (string)$row[$key], $col, (float)$row[$col], $rate, $now]);
+                $pdo->prepare("UPDATE $tbl SET $col = ? WHERE $key = ?")->execute([$tbl === 'settings' ? (string)\Rent\Currency::toBase($row[$col], $rate) : \Rent\Currency::toBase($row[$col], $rate), $row[$key]]);
+            }
+        }
+    }
+};
+
 return [
     '2026_11_29_001_init' => [
         'sqlite' => [
@@ -304,5 +337,9 @@ return [
             'INSERT INTO fx_state (id, updated_at) VALUES (1, NOW())',
             'ALTER TABLE booking_requests ADD COLUMN fx_rate DECIMAL(12,6) NULL',
         ],
+    ],
+    '2026_12_02_006_thb_base' => [
+        'sqlite' => [$usdToThb],
+        'mysql' => [$usdToThb],
     ],
 ];

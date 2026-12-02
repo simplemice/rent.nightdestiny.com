@@ -80,7 +80,7 @@ krsort($byFee, SORT_NUMERIC);
         <a class="cat" href="<?=V::u('/cars/'.$key.'/')?>">
           <span class="cat__img"><?=V::carImage($c['car'], '', false, '240px')?></span>
           <span class="cat__name"><?=__('col.'.$key)?></span>
-          <span class="cat__meta"><?=__('cat.meta', $c['count'], V::thb($c['from']))?></span>
+          <span class="cat__meta"><?=__('cat.meta', $c['count'], V::money($c['from']))?></span>
         </a>
       <?php endforeach ?>
     </div>

@@ -236,7 +236,7 @@ final class App
 
         $seats = $car['seats_n'] ? __('spec.seats', $car['seats_n']).', ' : '';
         $desc = __('seo.car_desc', $car['name'], $car['year'], __('cat1.'.$car['category']), $seats, $car['engine'],
-            View::thb($this->fromPrice($car)), View::money($car['deposit']));
+            View::money($this->fromPrice($car)), View::money($car['deposit']));
 
         $this->html('car', [
             'car' => $car,
@@ -251,7 +251,7 @@ final class App
             'faq' => $faq,
             'collections' => array_values(array_filter(Facts::COLLECTIONS, fn ($k) => isset($this->facts->cars($k)[$id]))),
             'seo' => [
-                'title' => __('seo.car_title', $car['name'], $car['year'], View::thb($this->fromPrice($car))),
+                'title' => __('seo.car_title', $car['name'], $car['year'], View::money($this->fromPrice($car))),
                 'description' => $desc,
                 'path' => $canonical,
                 'robots' => $_GET ? 'noindex, follow' : null,
@@ -486,8 +486,8 @@ final class App
                     'car' => $b['car_name'],
                     'pickup' => (new \DateTimeImmutable($b['pickup_at']))->format('d.m.Y H:i').', '.$b['pickup_location'],
                     'return' => (new \DateTimeImmutable($b['return_at']))->format('d.m.Y H:i').', '.$b['return_location'],
-                    'total' => View::money($b['price_total']),
-                    'deposit' => View::money($b['deposit']),
+                    'total' => View::amount($b['price_total'], (string)$b['currency']),
+                    'deposit' => View::amount($b['deposit'], (string)$b['currency']),
                 ],
             ];
             if ($wantsJson) {
@@ -542,19 +542,20 @@ final class App
             'available' => $this->catalog->isAvailable($car, $rental->from, $rental->to),
             'quote' => $q,
             'fmt' => [
-                // THB (primary) — converted from the USD source amounts by Currency; *_usd = reference amounts
-                'per_day' => View::thb($q['per_day']),
-                'per_day_old' => $q['per_day_old'] ? View::thb($q['per_day_old']) : null,
+                // THB = the stored/base currency; *_usd = reference amounts derived from THB at the current rate
+                'per_day' => View::money($q['per_day']),
+                'per_day_old' => $q['per_day_old'] ? View::money($q['per_day_old']) : null,
                 'per_day_from' => View::usdFrom($q['per_day']),
-                'rent' => View::thb($q['rent']),
-                'delivery' => View::thb($q['delivery']),
-                'options' => View::thb($q['options']),
-                'total' => View::thb($q['total']),
-                'rent_usd' => View::money($q['rent']).' USD',
-                'delivery_usd' => View::money($q['delivery']).' USD',
-                'options_usd' => View::money($q['options']).' USD',
-                'total_usd' => View::money($q['total']).' USD',
+                'rent' => View::money($q['rent']),
+                'delivery' => View::money($q['delivery']),
+                'options' => View::money($q['options']),
+                'total' => View::money($q['total']),
+                'rent_usd' => View::usd($q['rent']).' USD',
+                'delivery_usd' => View::usd($q['delivery']).' USD',
+                'options_usd' => View::usd($q['options']).' USD',
+                'total_usd' => View::usd($q['total']).' USD',
                 'deposit' => View::money($q['deposit']),
+                'deposit_usd' => View::usd($q['deposit']).' USD',
                 'insurance' => View::money($q['option_prices']['insurance']),
                 'child_seat' => View::money($q['option_prices']['child_seat']),
                 'sim' => View::money($q['option_prices']['sim']),

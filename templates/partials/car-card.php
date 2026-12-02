@@ -24,7 +24,7 @@ $hTag = $hTag ?? 'h3';
     </ul>
     <div class="car-card__foot">
       <?=V::partial('partials/price', ['perDay' => $q['per_day'], 'perDayOld' => $q['per_day_old'],
-          'note' => V::e($rental->explicitDates ? __('price.total_for', V::thb($q['total']), $q['days']) : __('price.deposit', V::money($q['deposit'])))])?>
+          'note' => V::e($rental->explicitDates ? __('price.total_for', V::money($q['total']), $q['days']) : __('price.deposit', V::moneyUsd($q['deposit'])))])?>
       <a class="btn btn--gold btn--sm" href="<?=V::e($url)?>#book" aria-label="<?=V::e(__('aria.book', $car['name']))?>"><?=__('btn.book')?></a>
     </div>
   </div>

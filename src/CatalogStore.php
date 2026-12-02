@@ -10,14 +10,16 @@ use PDO;
  * Catalogue persistence (cars, delivery areas, seasons, settings) — edited in the admin panel.
  * On first use the tables are seeded ONCE from the original data files (data/cars.php, car_meta.php, regions.php,
  * periods.php, extra.php); after that the database is the only source of truth and the data files are not read again.
+ * The data files hold the ORIGINAL USD prices; the site currency is THB, so the seed converts them once (rate × USD,
+ * rounded to 10 baht). $rate = 1.0 imports the numbers unchanged (used by the pricing regression test).
  */
 final class CatalogStore
 {
-    /** Settings editable in the admin, with defaults used when a value is missing. */
+    /** Settings editable in the admin (amounts in THB), with defaults used when a value is missing. */
     public const SETTINGS = [
         'insurance' => 35,        // extended insurance, % of rental price
-        'baby_chair' => 3.5,      // child seat, $ per day
-        'sim' => 10,              // SIM card, $ per rental
+        'baby_chair' => 120,      // child seat, ฿ per day
+        'sim' => 340,             // SIM card, ฿ per rental
         'extra_hour' => 4,        // +1 day if the return is more than N hours later than the pick-up time of day
         'min_rental_days' => 3,   // minimum rental period
     ];
@@ -32,8 +34,10 @@ final class CatalogStore
     }
 
     /** Import the original data files if the catalogue tables are empty (idempotent). */
-    public function seedIfEmpty(string $dataDir): void
+    public function seedIfEmpty(string $dataDir, ?float $rate = null): void
     {
+        $rate ??= Currency::rate();
+        $thb = static fn (float|int|string $usd): float => $rate === 1.0 ? (float)$usd : Currency::toBase($usd, $rate);
         if ((int)$this->pdo->query('SELECT COUNT(*) FROM cars')->fetchColumn() > 0) {
             return;
         }
@@ -53,7 +57,7 @@ final class CatalogStore
                     $id, $name, trim((string)$c['model']), $m['slug'] ?? Catalog::slugify($name), $m['category'] ?? 'sedan', !empty($m['premium']) ? 1 : 0,
                     (int)$c['year'] ?: null, (string)$c['engine'], (string)($c['transmission'] ?? 'auto'), !empty($c['ac']) ? 1 : 0,
                     trim((string)$c['fuel']), (string)($c['consumption'] ?? ''), Catalog::seats($c['seats'] ?? ''), (string)($c['multimedia'] ?? ''),
-                    (string)($c['rating'] ?? ''), (float)$c['price'], (int)$c['discount'], (float)$c['deposit'],
+                    (string)($c['rating'] ?? ''), $thb($c['price']), (int)$c['discount'], $thb($c['deposit']),
                     self::dt($c['available']['start'] ?? null), self::dt($c['available']['end'] ?? null),
                     (string)$c['image'], json_encode(array_values($m['gallery'] ?? [])), (++$i) * 10, $now,
                 ]);
@@ -61,7 +65,7 @@ final class CatalogStore
             $ins = $this->pdo->prepare('INSERT INTO regions (id, name, price, active, sort, updated_at) VALUES (?, ?, ?, 1, ?, ?)');
             $i = 0;
             foreach (require $dataDir.'/regions.php' as $id => $r) {
-                $ins->execute([(int)$id, (string)$r['name'], (float)$r['price'], (++$i) * 10, $now]);
+                $ins->execute([(int)$id, (string)$r['name'], $thb($r['price']), (++$i) * 10, $now]);
             }
             $ins = $this->pdo->prepare('INSERT INTO seasons (start_date, end_date, ratio, updated_at) VALUES (?, ?, ?, ?)');
             foreach (require $dataDir.'/periods.php' as $p) {
@@ -70,7 +74,8 @@ final class CatalogStore
             $extra = require $dataDir.'/extra.php';
             $set = $this->pdo->prepare('INSERT INTO settings (name, value, updated_at) VALUES (?, ?, ?)');
             foreach (self::SETTINGS as $k => $def) {
-                $v = $k === 'min_rental_days' ? Config::int('MIN_RENTAL_DAYS', $def) : ($extra[$k] ?? $def);
+                $v = $k === 'min_rental_days' ? Config::int('MIN_RENTAL_DAYS', $def)
+                    : (in_array($k, ['baby_chair', 'sim'], true) && isset($extra[$k]) ? $thb($extra[$k]) : ($extra[$k] ?? $def));
                 $set->execute([$k, (string)$v, $now]);
             }
             $this->pdo->commit();

@@ -106,7 +106,19 @@ final class Currency
         }
     }
 
-    /** USD → whole baht (display only). */
+    /** THB → USD reference amount (display only): USD = THB ÷ rate. */
+    public static function usd(float|int|string $thb, ?float $rate = null): float
+    {
+        return (float)$thb / ($rate ?? self::rate());
+    }
+
+    /** One-off conversion of an old USD amount to a clean THB base price (rounded to 10 baht). */
+    public static function toBase(float|int|string $usd, ?float $rate = null): float
+    {
+        return round((float)$usd * ($rate ?? self::rate()) / 10) * 10;
+    }
+
+    /** USD → whole baht (legacy USD data only). */
     public static function thb(float|int|string $usd, ?float $rate = null): int
     {
         return (int)round((float)$usd * ($rate ?? self::rate()));

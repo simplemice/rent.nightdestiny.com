@@ -14,7 +14,9 @@ final class BookingMessage
     public static function render(array $b, bool $isRetry = false): string
     {
         $yn = static fn ($v) => $v ? 'Yes' : 'No';
-        $money = static fn ($v) => self::money((float)$v).'$';
+        // new requests are in THB (฿), requests created before the THB switch are in USD ($)
+        $thb = ($b['currency'] ?? 'USD') === 'THB';
+        $money = static fn ($v) => $thb ? '฿'.number_format((float)$v, 0, '.', ',') : self::money((float)$v).'$';
         $date = static fn (string $v) => (new \DateTimeImmutable($v))->format('d.m.Y H:i');
 
         $rows = [
@@ -43,7 +45,7 @@ final class BookingMessage
             'Delivery' => $money($b['price_delivery']),
             'Options' => $money($b['price_options']),
             'Total Price' => $money($b['price_total']),
-            'Total shown to customer' => !empty($b['fx_rate']) ? '฿'.number_format(Currency::thb((float)$b['price_total'], (float)$b['fx_rate']), 0, '.', ',').' (1 USD = '.rtrim(rtrim(number_format((float)$b['fx_rate'], 4, '.', ''), '0'), '.').' THB)' : null,
+            'Total in USD (reference)' => $thb && !empty($b['fx_rate']) ? '$'.number_format((float)$b['price_total'] / (float)$b['fx_rate'], 2, '.', ',').' (1 USD = '.rtrim(rtrim(number_format((float)$b['fx_rate'], 4, '.', ''), '0'), '.').' THB)' : null,
             'Comment' => $b['customer_comment'] ?: null,
             'Language' => strtoupper((string)($b['locale'] ?? 'ru')),
             'Submitted' => $date($b['created_at']).' (Phuket time)',

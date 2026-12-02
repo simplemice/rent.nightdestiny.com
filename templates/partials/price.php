@@ -7,8 +7,8 @@ use Rent\View as V;
  */
 ?>
 <div class="price">
-  <?php if (!empty($perDayOld)): ?><s class="price__old"><?=V::thb($perDayOld)?></s><?php endif ?>
-  <span class="price__now"><?=V::thb($perDay)?></span><span class="price__unit"><?=__('price.per_day')?></span>
+  <?php if (!empty($perDayOld)): ?><s class="price__old"><?=V::money($perDayOld)?></s><?php endif ?>
+  <span class="price__now"><?=V::money($perDay)?></span><span class="price__unit"><?=__('price.per_day')?></span>
   <span class="price__usd"><?=V::e(V::usdFrom($perDay))?></span>
   <?php if (!empty($note)): ?><span class="price__note"><?=$note?></span><?php endif ?>
 </div>

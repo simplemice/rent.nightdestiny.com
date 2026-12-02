@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace Rent;
 
 /**
- * Price calculation. A faithful port of the original Monkeycar\Calculator::calculatePrice():
+ * Price calculation, in the site currency THB (all catalogue prices are THB; USD is only a derived reference — see Currency).
+ * A faithful port of the original Monkeycar\Calculator::calculatePrice() (which worked in USD cents — precision 2):
  *   1. per-day base = car price reduced by the car discount %, rounded UP to a whole dollar;
  *   2. days = whole days between pick-up and return, +1 if the remaining hours exceed extra_hour (4), min 1;
  *   3. each day is multiplied by the seasonal ratio of the period that day falls into (no period → ratio 1);
@@ -19,7 +20,8 @@ namespace Rent;
  */
 final class Pricing
 {
-    public function __construct(private Catalog $catalog)
+    /** $precision: decimals of the money unit — 0 for THB (whole baht, the site), 2 only for the legacy USD regression test. */
+    public function __construct(private Catalog $catalog, private int $precision = 0)
     {
     }
 
@@ -41,9 +43,9 @@ final class Pricing
         }
 
         $optionPrices = [
-            'insurance' => round($rent * (float)$this->catalog->extra('insurance') / 100, 2),
-            'child_seat' => round($days * (float)$this->catalog->extra('baby_chair'), 2),
-            'sim' => round((float)$this->catalog->extra('sim'), 2),
+            'insurance' => round($rent * (float)$this->catalog->extra('insurance') / 100, $this->precision),
+            'child_seat' => round($days * (float)$this->catalog->extra('baby_chair'), $this->precision),
+            'sim' => round((float)$this->catalog->extra('sim'), $this->precision),
         ];
         $options = 0.0;
         if ($r->insurance) {
@@ -55,19 +57,19 @@ final class Pricing
         if ($r->sim) {
             $options += (float)$this->catalog->extra('sim');
         }
-        $options = round($options, 2);
+        $options = round($options, $this->precision);
 
         $pickupFee = (float)($this->catalog->region($r->pickupId)['price'] ?? 0);
         $returnFee = (float)($this->catalog->region($r->returnId)['price'] ?? 0);
 
-        $perDay = round($rent / $days, 2);
+        $perDay = round($rent / $days, $this->precision);
         $rent = $perDay * $days;
 
         return [
             'days' => $days,
             'per_day' => $perDay,
             'per_day_old' => $discount ? self::increase($perDay, $discount) : null,
-            'rent' => round($rent, 2),
+            'rent' => round($rent, $this->precision),
             'discount_percent' => $discount,
             'discount_amount' => $discount ? $rent - self::reduce($rent, $discount) : null,
             'delivery' => $pickupFee + $returnFee,
@@ -75,9 +77,9 @@ final class Pricing
             'return_fee' => $returnFee,
             'options' => $options,
             'option_prices' => $optionPrices,
-            'total' => round($rent + $pickupFee + $returnFee + $options, 2),
+            'total' => round($rent + $pickupFee + $returnFee + $options, $this->precision),
             'deposit' => (float)$car['deposit'],
-            'currency' => 'USD',
+            'currency' => $this->precision === 0 ? 'THB' : 'USD',
         ];
     }
 

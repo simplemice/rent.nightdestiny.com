@@ -239,7 +239,7 @@ final class Controller
             foreach ($crud->all() as $row) {
                 $c = $cat->car((int)$row['id']);
                 $pd = $c ? $pricing->quote($c, \Rent\Rental::defaults($cat))['per_day'] : null;
-                $extra[$row['id']] = $pd === null ? '—' : View::thb($pd).' · '.View::money($pd);
+                $extra[$row['id']] = $pd === null ? '—' : View::money($pd).' · '.View::usd($pd);
             }
         }
         $this->render('crud-list', ['user' => $user, 'name' => $name, 'res' => $res, 'rows' => $crud->all(), 'extra' => $extra,
@@ -340,7 +340,7 @@ final class Controller
         header('Content-Type: application/json; charset=utf-8');
         header('Cache-Control: no-store');
         if ($price <= 0) {
-            echo json_encode(['html' => '<p class="muted small">Укажите базовую цену в USD — здесь появится предпросмотр.</p>'], JSON_UNESCAPED_UNICODE);
+            echo json_encode(['html' => '<p class="muted small">Укажите базовую цену в батах — здесь появится предпросмотр.</p>'], JSON_UNESCAPED_UNICODE);
 
             return;
         }
@@ -355,18 +355,18 @@ final class Controller
                 $card .= '<div class="fx-card"><p class="muted small">'.View::e($title).'</p>'
                     .($q['discount_percent'] ? '<span class="tag tag--gold">−'.$q['discount_percent'].'%</span>' : '')
                     .View::partial('partials/price', ['perDay' => $q['per_day'], 'perDayOld' => $q['per_day_old'],
-                        'note' => $deposit > 0 ? View::e(__('price.deposit', View::money($deposit))) : '']).'</div>';
+                        'note' => $deposit > 0 ? View::e(__('price.deposit', View::moneyUsd($deposit))) : '']).'</div>';
             }
             \Rent\I18n::set('ru');
             $afterDiscount = $discount ? ceil($price * (1 - $discount / 100)) : $price;
             $ratio = $afterDiscount > 0 ? round($q['per_day'] / $afterDiscount, 3) : 1;
             $rows = [
-                ['Базовая цена (USD, источник)', View::money($price)],
+                ['Базовая цена (THB)', View::money($price)],
                 ['После скидки'.($discount ? ' '.$discount.'%' : ''), View::money($afterDiscount)],
                 ['Сезонный коэффициент сейчас', '× '.rtrim(rtrim(number_format($ratio, 3, '.', ''), '0'), '.')],
-                ['Цена за сутки для клиента (USD)', View::money($q['per_day']).($q['per_day_old'] ? ' <s class="muted">'.View::money($q['per_day_old']).'</s>' : '')],
-                ['Курс', '1 USD = '.rtrim(rtrim(number_format($r, 4, '.', ''), '0'), '.').' THB <span class="muted">('.['manual' => 'вручную', 'auto' => 'авто', 'fallback' => 'резервный'][$src].')</span>'],
-                ['Цена в THB (считается автоматически)', '<b>'.View::thb($q['per_day']).'</b>'.($q['per_day_old'] ? ' <s class="muted">'.View::thb($q['per_day_old']).'</s>' : '')],
+                ['Цена за сутки для клиента (THB)', '<b>'.View::money($q['per_day']).'</b>'.($q['per_day_old'] ? ' <s class="muted">'.View::money($q['per_day_old']).'</s>' : '')],
+                ['Курс (только для справочной цены в USD)', '1 USD = '.rtrim(rtrim(number_format($r, 4, '.', ''), '0'), '.').' THB <span class="muted">('.['manual' => 'вручную', 'auto' => 'авто', 'fallback' => 'резервный'][$src].')</span>'],
+                ['Справочно в USD (считается автоматически)', '<b>'.View::usd($q['per_day']).'</b>'.($q['per_day_old'] ? ' <s class="muted">'.View::usd($q['per_day_old']).'</s>' : '')],
             ];
             $out = '<dl class="fx-rows">';
             foreach ($rows as [$k, $v]) {

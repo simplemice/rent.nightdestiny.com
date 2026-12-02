@@ -27,7 +27,7 @@ final class Migrator
             $pdo->beginTransaction();
             try {
                 foreach ($sql[$driver] as $statement) {
-                    $pdo->exec($statement);
+                    is_callable($statement) ? $statement($pdo) : $pdo->exec($statement);
                 }
                 $pdo->prepare('INSERT INTO schema_migrations (id, applied_at) VALUES (?, ?)')->execute([$id, Db::now()]);
                 if ($pdo->inTransaction()) {

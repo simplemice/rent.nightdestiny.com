@@ -43,7 +43,7 @@ final class Facts
     /** Lowest default per-day price (tomorrow, min rental) in a collection, or for all cars. */
     public function from(?string $collection = null): string
     {
-        return View::thb($this->fromRaw($collection));
+        return View::money($this->fromRaw($collection));
     }
 
     public function fromRaw(?string $collection = null): float
@@ -64,7 +64,7 @@ final class Facts
             $max = max($max, $this->fromCache[$car['id']] ??= $this->pricing->quote($car, Rental::defaults($this->catalog))['per_day']);
         }
 
-        return View::thb($max);
+        return View::money($max);
     }
 
     public function fee(int $regionId): string
@@ -163,8 +163,8 @@ final class Facts
         $q = $this->pricing->quote($car, new Rental($from, $from->add(new \DateInterval("P{$days}D")), $regionId, $regionId, explicitDates: true));
 
         return [
-            'total' => View::thb($q['total']), 'per_day' => View::thb($q['per_day']), 'rent' => View::thb($q['rent']),
-            'delivery' => View::thb($q['delivery']), 'deposit' => View::money($q['deposit']), 'start' => $from->format('d.m.Y'),
+            'total' => View::money($q['total']), 'per_day' => View::money($q['per_day']), 'rent' => View::money($q['rent']),
+            'delivery' => View::money($q['delivery']), 'deposit' => View::money($q['deposit']), 'start' => $from->format('d.m.Y'),
         ];
     }
 

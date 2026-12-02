@@ -24,11 +24,11 @@ $rows = [
         'Страховка / кресло / SIM' => $yn($b['opt_insurance']).' / '.$yn($b['opt_child_seat']).' / '.$yn($b['opt_sim']),
     ],
     'Стоимость' => [
-        'Аренда' => V::money($b['price_rent']).' ('.V::money($b['price_per_day']).'/сутки, скидка '.$b['discount_percent'].'%)',
-        'Подача и возврат' => V::money($b['price_delivery']),
-        'Опции' => V::money($b['price_options']),
-        'Итого' => V::money($b['price_total']),
-        'Депозит' => V::money($b['deposit']),
+        'Аренда' => V::amount($b['price_rent'], (string)$b['currency']).' ('.V::amount($b['price_per_day'], (string)$b['currency']).'/сутки, скидка '.$b['discount_percent'].'%)',
+        'Подача и возврат' => V::amount($b['price_delivery'], (string)$b['currency']),
+        'Опции' => V::amount($b['price_options'], (string)$b['currency']),
+        'Итого' => V::amount($b['price_total'], (string)$b['currency']),
+        'Депозит' => V::amount($b['deposit'], (string)$b['currency']),
     ],
     'Telegram' => [
         'Статус' => R::TG_STATUSES[$b['telegram_status']] ?? $b['telegram_status'],
