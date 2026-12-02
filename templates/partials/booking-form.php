@@ -138,10 +138,10 @@ $fmtOpt = $quote['option_prices'] ?? null;
 
   <div class="summary" data-summary<?= $quote ? '' : ' hidden' ?> aria-live="polite">
     <dl>
-      <div><dt><?=__('sum.rent')?> <span data-q="days_label"><?= $quote ? __('sum.days', $quote['days'], V::money($quote['per_day'])) : '' ?></span></dt><dd data-q="rent"><?= $quote ? V::money($quote['rent']) : '' ?></dd></div>
-      <div><dt><?=__('sum.delivery')?></dt><dd data-q="delivery"><?= $quote ? V::money($quote['delivery']) : '' ?></dd></div>
-      <div data-q-row="options"<?= $quote && $quote['options'] > 0 ? '' : ' hidden' ?>><dt><?=__('sum.options')?></dt><dd data-q="options"><?= $quote ? V::money($quote['options']) : '' ?></dd></div>
-      <div class="summary__total"><dt><?=__('sum.total')?></dt><dd data-q="total"><?= $quote ? V::money($quote['total']) : '' ?></dd></div>
+      <div><dt><?=__('sum.rent')?> <span data-q="days_label"><?= $quote ? __('sum.days', $quote['days'], V::thb($quote['per_day'])) : '' ?></span></dt><dd><span data-q="rent"><?= $quote ? V::thb($quote['rent']) : '' ?></span><small class="usd" data-q="rent_usd"><?= $quote ? V::money($quote['rent']).' USD' : '' ?></small></dd></div>
+      <div><dt><?=__('sum.delivery')?></dt><dd><span data-q="delivery"><?= $quote ? V::thb($quote['delivery']) : '' ?></span><small class="usd" data-q="delivery_usd"><?= $quote ? V::money($quote['delivery']).' USD' : '' ?></small></dd></div>
+      <div data-q-row="options"<?= $quote && $quote['options'] > 0 ? '' : ' hidden' ?>><dt><?=__('sum.options')?></dt><dd><span data-q="options"><?= $quote ? V::thb($quote['options']) : '' ?></span><small class="usd" data-q="options_usd"><?= $quote ? V::money($quote['options']).' USD' : '' ?></small></dd></div>
+      <div class="summary__total"><dt><?=__('sum.total')?></dt><dd><span data-q="total"><?= $quote ? V::thb($quote['total']) : '' ?></span><small class="usd" data-q="total_usd"><?= $quote ? V::money($quote['total']).' USD' : '' ?></small></dd></div>
       <div class="summary__dep"><dt><?=__('sum.deposit')?> <small><?=__('sum.deposit_note')?></small></dt><dd data-q="deposit"><?= $quote ? V::money($quote['deposit']) : '' ?></dd></div>
     </dl>
     <?php if ($quote && $quote['discount_percent']): ?><p class="summary__note" data-q="discount_note"><?=__('sum.discount', $quote['discount_percent'])?></p><?php endif ?>

@@ -265,4 +265,44 @@ return [
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
         ],
     ],
+    // Currency: THB is the displayed (primary) currency, prices stay stored in USD. One row of exchange-rate state + the rate
+    // that was shown to the customer on each booking request.
+    '2026_12_02_005_currency' => [
+        'sqlite' => [
+            "CREATE TABLE fx_state (
+                id INTEGER PRIMARY KEY,
+                auto_enabled INTEGER NOT NULL DEFAULT 1,
+                interval_h INTEGER NOT NULL DEFAULT 24,
+                manual_on INTEGER NOT NULL DEFAULT 0,
+                manual_rate REAL NULL,
+                rate REAL NULL,
+                provider TEXT NOT NULL DEFAULT '',
+                fetched_at TEXT NULL,
+                attempt_at TEXT NULL,
+                status TEXT NOT NULL DEFAULT '',
+                error TEXT NOT NULL DEFAULT '',
+                updated_at TEXT NOT NULL
+            )",
+            "INSERT INTO fx_state (id, updated_at) VALUES (1, datetime('now'))",
+            'ALTER TABLE booking_requests ADD COLUMN fx_rate REAL NULL',
+        ],
+        'mysql' => [
+            "CREATE TABLE fx_state (
+                id INT UNSIGNED PRIMARY KEY,
+                auto_enabled TINYINT(1) NOT NULL DEFAULT 1,
+                interval_h INT NOT NULL DEFAULT 24,
+                manual_on TINYINT(1) NOT NULL DEFAULT 0,
+                manual_rate DECIMAL(12,6) NULL,
+                rate DECIMAL(12,6) NULL,
+                provider VARCHAR(60) NOT NULL DEFAULT '',
+                fetched_at DATETIME NULL,
+                attempt_at DATETIME NULL,
+                status VARCHAR(10) NOT NULL DEFAULT '',
+                error VARCHAR(255) NOT NULL DEFAULT '',
+                updated_at DATETIME NOT NULL
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+            'INSERT INTO fx_state (id, updated_at) VALUES (1, NOW())',
+            'ALTER TABLE booking_requests ADD COLUMN fx_rate DECIMAL(12,6) NULL',
+        ],
+    ],
 ];

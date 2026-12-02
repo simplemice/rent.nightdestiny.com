@@ -34,6 +34,10 @@ final class App
             return;
         }
         Security::sendSecurityHeaders();
+        if (in_array($method, ['GET', 'HEAD'], true)) {
+            // Exchange rate: if the stored rate is older than the refresh interval, refresh it AFTER this response is sent.
+            register_shutdown_function([Currency::class, 'refreshIfDue']);
+        }
 
         // Language: English at /, Russian under /ru/. /en/… is redirected to the unprefixed URL.
         if (preg_match('#^/(ru|en)(/.*)?$#', $path, $lm)) {
@@ -232,7 +236,7 @@ final class App
 
         $seats = $car['seats_n'] ? __('spec.seats', $car['seats_n']).', ' : '';
         $desc = __('seo.car_desc', $car['name'], $car['year'], __('cat1.'.$car['category']), $seats, $car['engine'],
-            View::money($this->fromPrice($car)), View::money($car['deposit']));
+            View::thb($this->fromPrice($car)), View::money($car['deposit']));
 
         $this->html('car', [
             'car' => $car,
@@ -247,7 +251,7 @@ final class App
             'faq' => $faq,
             'collections' => array_values(array_filter(Facts::COLLECTIONS, fn ($k) => isset($this->facts->cars($k)[$id]))),
             'seo' => [
-                'title' => __('seo.car_title', $car['name'], $car['year'], View::money($this->fromPrice($car))),
+                'title' => __('seo.car_title', $car['name'], $car['year'], View::thb($this->fromPrice($car))),
                 'description' => $desc,
                 'path' => $canonical,
                 'robots' => $_GET ? 'noindex, follow' : null,
@@ -538,12 +542,18 @@ final class App
             'available' => $this->catalog->isAvailable($car, $rental->from, $rental->to),
             'quote' => $q,
             'fmt' => [
-                'per_day' => View::money($q['per_day']),
-                'per_day_old' => $q['per_day_old'] ? View::money($q['per_day_old']) : null,
-                'rent' => View::money($q['rent']),
-                'delivery' => View::money($q['delivery']),
-                'options' => View::money($q['options']),
-                'total' => View::money($q['total']),
+                // THB (primary) — converted from the USD source amounts by Currency; *_usd = reference amounts
+                'per_day' => View::thb($q['per_day']),
+                'per_day_old' => $q['per_day_old'] ? View::thb($q['per_day_old']) : null,
+                'per_day_from' => View::usdFrom($q['per_day']),
+                'rent' => View::thb($q['rent']),
+                'delivery' => View::thb($q['delivery']),
+                'options' => View::thb($q['options']),
+                'total' => View::thb($q['total']),
+                'rent_usd' => View::money($q['rent']).' USD',
+                'delivery_usd' => View::money($q['delivery']).' USD',
+                'options_usd' => View::money($q['options']).' USD',
+                'total_usd' => View::money($q['total']).' USD',
                 'deposit' => View::money($q['deposit']),
                 'insurance' => View::money($q['option_prices']['insurance']),
                 'child_seat' => View::money($q['option_prices']['child_seat']),

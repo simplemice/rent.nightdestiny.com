@@ -60,11 +60,8 @@ $catLabel = __('cat.'.$car['category']);
       </div>
 
       <div class="price-band panel">
-        <div class="price">
-          <?php if ($quote['per_day_old']): ?><s class="price__old"><?=V::money($quote['per_day_old'])?></s><?php endif ?>
-          <span class="price__now"><?=V::money($quote['per_day'])?></span><span class="price__unit"><?=__('price.per_day')?></span>
-          <span class="price__note"><?= $rental->explicitDates ? __('car.note_dates', $quote['days']) : __('car.note_default', \Rent\Rental::minDays()) ?></span>
-        </div>
+        <?=V::partial('partials/price', ['perDay' => $quote['per_day'], 'perDayOld' => $quote['per_day_old'],
+            'note' => V::e($rental->explicitDates ? __('car.note_dates', $quote['days']) : __('car.note_default', \Rent\Rental::minDays()))])?>
         <div class="price-band__dep"><span class="muted"><?=__('sp.deposit')?></span><b><?=V::money($car['deposit'])?></b></div>
         <a class="btn btn--gold" href="#book"><?=__('btn.book')?></a>
       </div>
@@ -141,6 +138,6 @@ $catLabel = __('cat.'.$car['category']);
 <?php endif ?>
 
 <div class="sticky-cta" data-sticky-cta>
-  <div><span class="price__now"><?=V::money($quote['per_day'])?></span><span class="price__unit"><?=__('price.per_day')?></span></div>
+  <div><span class="price__now"><?=V::thb($quote['per_day'])?></span><span class="price__unit"><?=__('price.per_day')?></span><span class="price__usd"><?=V::e(V::usdFrom($quote['per_day']))?></span></div>
   <a class="btn btn--gold" href="#book"><?=__('btn.book')?></a>
 </div>

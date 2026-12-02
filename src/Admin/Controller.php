@@ -8,6 +8,7 @@ use Rent\BookingRepository;
 use Rent\BookingService;
 use Rent\Catalog;
 use Rent\CatalogStore;
+use Rent\Currency;
 use Rent\Db;
 use Rent\Pricing;
 use Rent\Security;
@@ -73,6 +74,8 @@ final class Controller
             (bool)preg_match('#^/admin/(cars|regions|seasons)/(new|\d+)$#', $path, $m) => $this->crudForm($m[1], $m[2] === 'new' ? null : (int)$m[2], $method, $user),
             (bool)preg_match('#^/admin/(cars|regions|seasons)/(\d+)/delete$#', $path, $m) && $method === 'POST' => $this->crudDelete($m[1], (int)$m[2], $user),
             $path === '/admin/settings' => $this->settings($method, $user),
+            $path === '/admin/currency' && $method === 'POST' => $this->currency($user),
+            $path === '/admin/price-preview' && $method === 'GET' => $this->pricePreview(),
             $path === '/admin/users' => $this->users($method, $user),
             default => $this->notFound(),
         };
@@ -235,7 +238,8 @@ final class Controller
             $pricing = new Pricing($cat);
             foreach ($crud->all() as $row) {
                 $c = $cat->car((int)$row['id']);
-                $extra[$row['id']] = $c ? View::money($pricing->quote($c, \Rent\Rental::defaults($cat))['per_day']) : '—';
+                $pd = $c ? $pricing->quote($c, \Rent\Rental::defaults($cat))['per_day'] : null;
+                $extra[$row['id']] = $pd === null ? '—' : View::thb($pd).' · '.View::money($pd);
             }
         }
         $this->render('crud-list', ['user' => $user, 'name' => $name, 'res' => $res, 'rows' => $crud->all(), 'extra' => $extra,
@@ -301,7 +305,77 @@ final class Controller
                 return;
             }
         }
-        $this->render('settings', ['user' => $user, 'fields' => $fields, 'values' => $values, 'errors' => $errors, 'flash' => $this->flash()]);
+        $this->render('settings', ['user' => $user, 'fields' => $fields, 'values' => $values, 'errors' => $errors, 'flash' => $this->flash(),
+            'fx' => Currency::state(), 'fxSource' => Currency::source(), 'fxRate' => Currency::rate(), 'fxDue' => Currency::due()]);
+    }
+
+    /** Exchange-rate controls: save (auto on/off, interval, manual override) or refresh now. */
+    private function currency(array $user): void
+    {
+        if (($_POST['do'] ?? '') === 'refresh') {
+            $r = Currency::refresh(true);
+            error_log('[admin] '.$user['username'].' refreshed FX rate: '.($r['ok'] ? 'ok' : 'failed'));
+            $this->flash($r['message']);
+        } else {
+            $manual = ($_POST['mode'] ?? 'auto') === 'manual';
+            $rate = str_replace(',', '.', trim((string)($_POST['manual_rate'] ?? '')));
+            $err = Currency::saveSettings(!empty($_POST['auto_enabled']), (int)($_POST['interval_h'] ?? 24), $manual, is_numeric($rate) ? (float)$rate : null);
+            if ($err === null) {
+                error_log('[admin] '.$user['username'].' saved FX settings (manual='.(int)$manual.')');
+            }
+            $this->flash($err ?? 'Настройки курса сохранены.');
+        }
+        $this->redirect('/admin/settings#fx');
+    }
+
+    /** JSON: server-rendered price preview (same templates and conversion as the public site), EN and RU versions. */
+    private function pricePreview(): void
+    {
+        $num = static fn (string $k, float $d) => is_numeric(str_replace(',', '.', (string)($_GET[$k] ?? ''))) ? (float)str_replace(',', '.', (string)$_GET[$k]) : $d;
+        $price = max(0.0, min(1000000.0, $num('price', 0)));
+        $discount = (int)max(0, min(90, $num('discount', 0)));
+        $deposit = max(0.0, $num('deposit', 0));
+        $rate = isset($_GET['rate']) && $_GET['rate'] !== '' ? $num('rate', 0) : null;
+
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store');
+        if ($price <= 0) {
+            echo json_encode(['html' => '<p class="muted small">Укажите базовую цену в USD — здесь появится предпросмотр.</p>'], JSON_UNESCAPED_UNICODE);
+
+            return;
+        }
+        $cat = Catalog::instance();
+        $q = (new Pricing($cat))->quote(['price' => $price, 'discount' => $discount, 'deposit' => $deposit], \Rent\Rental::defaults($cat));
+        $html = Currency::usingRate($rate, function () use ($q, $price, $discount, $deposit) {
+            $r = Currency::rate();
+            $src = Currency::source();
+            $card = '';
+            foreach (['en' => 'Сайт (English)', 'ru' => 'Сайт (русская версия)'] as $lang => $title) {
+                \Rent\I18n::set($lang);
+                $card .= '<div class="fx-card"><p class="muted small">'.View::e($title).'</p>'
+                    .($q['discount_percent'] ? '<span class="tag tag--gold">−'.$q['discount_percent'].'%</span>' : '')
+                    .View::partial('partials/price', ['perDay' => $q['per_day'], 'perDayOld' => $q['per_day_old'],
+                        'note' => $deposit > 0 ? View::e(__('price.deposit', View::money($deposit))) : '']).'</div>';
+            }
+            \Rent\I18n::set('ru');
+            $afterDiscount = $discount ? ceil($price * (1 - $discount / 100)) : $price;
+            $ratio = $afterDiscount > 0 ? round($q['per_day'] / $afterDiscount, 3) : 1;
+            $rows = [
+                ['Базовая цена (USD, источник)', View::money($price)],
+                ['После скидки'.($discount ? ' '.$discount.'%' : ''), View::money($afterDiscount)],
+                ['Сезонный коэффициент сейчас', '× '.rtrim(rtrim(number_format($ratio, 3, '.', ''), '0'), '.')],
+                ['Цена за сутки для клиента (USD)', View::money($q['per_day']).($q['per_day_old'] ? ' <s class="muted">'.View::money($q['per_day_old']).'</s>' : '')],
+                ['Курс', '1 USD = '.rtrim(rtrim(number_format($r, 4, '.', ''), '0'), '.').' THB <span class="muted">('.['manual' => 'вручную', 'auto' => 'авто', 'fallback' => 'резервный'][$src].')</span>'],
+                ['Цена в THB (считается автоматически)', '<b>'.View::thb($q['per_day']).'</b>'.($q['per_day_old'] ? ' <s class="muted">'.View::thb($q['per_day_old']).'</s>' : '')],
+            ];
+            $out = '<dl class="fx-rows">';
+            foreach ($rows as [$k, $v]) {
+                $out .= '<div><dt>'.View::e($k).'</dt><dd>'.$v.'</dd></div>';
+            }
+
+            return $out.'</dl><div class="fx-cards">'.$card.'</div>';
+        });
+        echo json_encode(['html' => $html], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     }
 
     private function users(string $method, array $user): void

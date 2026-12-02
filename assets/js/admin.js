@@ -19,4 +19,26 @@
       if (img && inp.files && inp.files[0]) { img.src = URL.createObjectURL(inp.files[0]); img.hidden = false; }
     });
   });
+  // Live price preview (server-rendered, same templates & conversion as the public site)
+  document.querySelectorAll('[data-price-preview]').forEach(function (box) {
+    var $ = function (s) { return document.querySelector(s); };
+    var byId = function (k) { return $('#' + box.getAttribute('data-' + k)); };
+    var price = byId('src-price') || $('[data-fx-price]'), disc = byId('src-discount') || $('[data-fx-discount]'), dep = byId('src-deposit');
+    var rate = box.hasAttribute('data-use-rate') ? $('[data-fx-rate]') : null;
+    var modeManual = $('input[name="mode"][value="manual"]');
+    var timer, seq = 0;
+    function run() {
+      var p = new URLSearchParams();
+      p.set('price', price ? price.value : ''); p.set('discount', disc ? disc.value : '0'); p.set('deposit', dep ? dep.value : '0');
+      if (rate && rate.value && (!modeManual || modeManual.checked)) { p.set('rate', rate.value); }
+      var my = ++seq;
+      fetch(box.getAttribute('data-url') + '?' + p.toString(), { headers: { Accept: 'application/json' }, credentials: 'same-origin' })
+        .then(function (r) { return r.json(); })
+        .then(function (d) { if (my === seq) { box.innerHTML = d.html; } })
+        .catch(function () {});
+    }
+    function later() { clearTimeout(timer); timer = setTimeout(run, 150); }
+    [price, disc, dep, rate, modeManual, $('input[name="mode"][value="auto"]')].forEach(function (el) { if (el) { el.addEventListener('input', later); el.addEventListener('change', later); } });
+    run();
+  });
 })();

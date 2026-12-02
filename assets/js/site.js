@@ -89,16 +89,17 @@
           if (my !== seq || !d || !d.quote) { return; }
           var q = d.quote, f = d.fmt;
           setText('[data-q="days_label"]', t('sum.days', q.days, f.per_day));
-          setText('[data-q="rent"]', f.rent);
-          setText('[data-q="delivery"]', f.delivery);
-          setText('[data-q="options"]', f.options);
-          setText('[data-q="total"]', f.total);
+          ['rent', 'delivery', 'options', 'total'].forEach(function (k) {
+            setText('[data-q="' + k + '"]', f[k]);
+            setText('[data-q="' + k + '_usd"]', f[k + '_usd']);
+          });
           setText('[data-q="deposit"]', f.deposit);
           var row = $('[data-q-row="options"]', form); if (row) { row.hidden = !(q.options > 0); }
           setText('[data-opt="insurance"]', '+' + f.insurance);
           setText('[data-opt="child_seat"]', '+' + f.child_seat);
           if (summary) { summary.hidden = false; }
           $$('[data-sticky-cta] .price__now').forEach(function (el) { el.textContent = f.per_day; });
+          $$('[data-sticky-cta] .price__usd').forEach(function (el) { el.textContent = f.per_day_from; });
         })
         .catch(function () {})
         .then(function () { if (summary && my === seq) { summary.classList.remove('is-loading'); } });

@@ -43,6 +43,7 @@ final class BookingMessage
             'Delivery' => $money($b['price_delivery']),
             'Options' => $money($b['price_options']),
             'Total Price' => $money($b['price_total']),
+            'Total shown to customer' => !empty($b['fx_rate']) ? '฿'.number_format(Currency::thb((float)$b['price_total'], (float)$b['fx_rate']), 0, '.', ',').' (1 USD = '.rtrim(rtrim(number_format((float)$b['fx_rate'], 4, '.', ''), '0'), '.').' THB)' : null,
             'Comment' => $b['customer_comment'] ?: null,
             'Language' => strtoupper((string)($b['locale'] ?? 'ru')),
             'Submitted' => $date($b['created_at']).' (Phuket time)',

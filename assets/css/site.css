@@ -410,6 +410,7 @@ input[aria-invalid=true], select[aria-invalid=true] { border-color: var(--danger
 .price__old { color: var(--muted); font-size: .9rem; width: 100%; }
 .price__now { font: 600 1.6rem/1 var(--serif); color: var(--accent); }
 .price__unit { color: var(--muted); font-size: .88rem; }
+.price__usd { width: 100%; color: var(--muted); font-size: .85rem; margin-top: 6px; }
 .price__note { width: 100%; color: var(--muted); font-size: .8rem; margin-top: 4px; }
 
 /* ---------- categories / features / steps ---------- */
@@ -525,6 +526,7 @@ input[aria-invalid=true], select[aria-invalid=true] { border-color: var(--danger
 .sticky-cta { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px var(--gap) calc(12px + env(safe-area-inset-bottom)); background: rgba(18, 20, 25, .96); border-top: 1px solid var(--line); backdrop-filter: blur(8px); transition: transform .25s; }
 .sticky-cta.is-hidden { transform: translateY(110%); }
 .sticky-cta .price__now { font-size: 1.4rem; }
+.sticky-cta .price__usd { display: block; margin-top: 2px; font-size: .78rem; }
 @media (min-width: 1060px) { .sticky-cta { display: none; } }
 
 /* ---------- booking form ---------- */
@@ -547,7 +549,8 @@ input[aria-invalid=true], select[aria-invalid=true] { border-color: var(--danger
 .summary dl { margin: 0; display: grid; gap: 8px; }
 .summary dl div { display: flex; justify-content: space-between; gap: 12px; font-size: .95rem; }
 .summary dt { color: var(--muted); }
-.summary dd { margin: 0; font-weight: 600; white-space: nowrap; }
+.summary dd { margin: 0; font-weight: 600; white-space: nowrap; text-align: right; }
+.summary dd .usd { display: block; font-weight: 400; font-size: .78rem; color: var(--muted); }
 .summary__total { padding-top: 10px; border-top: 1px solid var(--line); }
 .summary__total dt { color: var(--text); font-weight: 600; }
 .summary__total dd { font: 600 1.5rem/1 var(--serif); color: var(--accent); }

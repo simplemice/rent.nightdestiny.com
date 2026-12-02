@@ -71,3 +71,15 @@
 .inline-form { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 0; }
 .inline-form input { width: auto; min-height: 36px; padding: 6px 10px; font-size: .9rem; }
 .bulk-bar { margin-bottom: 8px; }
+
+/* exchange rate + price preview */
+.fx-rows { margin: 12px 0 18px; display: grid; gap: 8px; }
+.fx-rows > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; padding-bottom: 8px; border-bottom: 1px solid var(--line); }
+.fx-rows dt { color: var(--muted); }
+.fx-rows dd { margin: 0; text-align: right; }
+.fx-form { margin-top: 8px; }
+.fx-refresh { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; margin: 14px 0 24px; }
+.price-preview { margin: 10px 0 18px; }
+.fx-cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 12px; }
+.fx-card { background: var(--ink-3); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; position: relative; }
+.fx-card .tag { position: static; display: inline-block; margin-bottom: 8px; }

@@ -120,6 +120,7 @@ final class BookingService
             'price_total' => $q['total'],
             'deposit' => $q['deposit'],
             'currency' => 'USD',
+            'fx_rate' => Currency::rate(),   // USD→THB rate the customer saw (prices are stored in USD)
             'telegram_status' => 'pending',
             'locale' => I18n::locale(),
             'landing_page' => self::landing($in['_landing'] ?? null),

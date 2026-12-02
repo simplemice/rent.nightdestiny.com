@@ -58,6 +58,20 @@ final class View
         return '$'.(floor($v) == $v ? number_format($v, 0, '.', $sep) : number_format($v, 2, '.', $sep));
     }
 
+    /** Rental price shown to visitors: USD source amount → whole baht ("฿1,630" / "฿1 630"). */
+    public static function thb(float|int|string $usd): string
+    {
+        $sep = I18n::locale() === 'ru' ? "\u{00A0}" : ',';
+
+        return '฿'.number_format(Currency::thb($usd), 0, '.', $sep);
+    }
+
+    /** Secondary reference line: "From: $48 USD /day". */
+    public static function usdFrom(float|int|string $usd): string
+    {
+        return __('price.from_usd', self::money($usd)).' '.__('price.per_day');
+    }
+
     public static function asset(string $path): string
     {
         $file = APP_ROOT.$path;

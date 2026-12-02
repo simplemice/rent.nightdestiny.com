@@ -23,11 +23,8 @@ $hTag = $hTag ?? 'h3';
       <?php if (!empty($car['ac'])): ?><li><?=V::icon('snow')?><?=__('spec.ac')?></li><?php endif ?>
     </ul>
     <div class="car-card__foot">
-      <div class="price">
-        <?php if ($q['per_day_old']): ?><s class="price__old"><?=V::money($q['per_day_old'])?></s><?php endif ?>
-        <span class="price__now"><?=V::money($q['per_day'])?></span><span class="price__unit"><?=__('price.per_day')?></span>
-        <span class="price__note"><?=$rental->explicitDates ? __('price.total_for', V::money($q['total']), $q['days']) : __('price.deposit', V::money($q['deposit']))?></span>
-      </div>
+      <?=V::partial('partials/price', ['perDay' => $q['per_day'], 'perDayOld' => $q['per_day_old'],
+          'note' => V::e($rental->explicitDates ? __('price.total_for', V::thb($q['total']), $q['days']) : __('price.deposit', V::money($q['deposit'])))])?>
       <a class="btn btn--gold btn--sm" href="<?=V::e($url)?>#book" aria-label="<?=V::e(__('aria.book', $car['name']))?>"><?=__('btn.book')?></a>
     </div>
   </div>

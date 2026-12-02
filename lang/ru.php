@@ -38,6 +38,7 @@ return [
     'spec.ac' => 'Кондиционер',
     'price.per_day' => '/сутки',
     'price.total_for' => 'Итого %s за %d сут.',
+    'price.from_usd' => 'От: %s USD',
     'price.deposit' => 'Депозит %s',
     'btn.book' => 'Забронировать',
     'aria.book' => 'Забронировать %s',

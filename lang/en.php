@@ -41,6 +41,7 @@ return [
     'spec.ac' => 'Air conditioning',
     'price.per_day' => '/day',
     'price.total_for' => 'Total %s for %d days',
+    'price.from_usd' => 'From: %s USD',
     'price.deposit' => 'Deposit %s',
     'btn.book' => 'Book',
     'aria.book' => 'Book %s',

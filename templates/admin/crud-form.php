@@ -55,6 +55,11 @@ $val = static fn ($k) => $row[$k] ?? '';
     </div>
   <?php endforeach ?>
   </div>
+  <?php if ($name === 'cars'): ?>
+    <h2 class="h3">Предпросмотр цены на сайте</h2>
+    <p class="muted small">Вы вводите только цену в USD — баты считаются автоматически по текущему курсу (<a href="/admin/settings#fx">курс и настройки</a>). Предпросмотр обновляется сразу при изменении цены, скидки или депозита.</p>
+    <div class="price-preview" data-price-preview data-url="/admin/price-preview" data-src-price="f-price" data-src-discount="f-discount" data-src-deposit="f-deposit"></div>
+  <?php endif ?>
   <div class="form-actions">
     <button class="btn btn--gold" type="submit">Сохранить</button>
     <button class="btn btn--ghost" type="submit" name="_stay" value="1">Сохранить и остаться</button>

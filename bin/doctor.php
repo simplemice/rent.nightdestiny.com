@@ -53,6 +53,9 @@ $mode = Rent\Telegram::mode();
 $ok($mode === 'live', "TELEGRAM_MODE=$mode", 'set TELEGRAM_MODE=live in .env');
 $tg = Rent\Telegram::check();
 $ok($tg['ok'], 'Telegram: '.$tg['detail'], 'fix TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID in .env, then: systemctl restart php'.$v.'-fpm');
+$fxs = Rent\Currency::state();
+$fxAge = $fxs['fetched_at'] ? (int)((time() - strtotime((string)$fxs['fetched_at'])) / 3600) : null;
+$ok(Rent\Currency::source() !== 'fallback', 'USD/THB rate: '.Rent\Currency::rate().' ('.Rent\Currency::source().($fxAge !== null ? ', updated '.$fxAge.' h ago, '.$fxs['provider'] : '').')', 'php bin/refresh-rates.php (needs outbound HTTPS; until then the fallback rate '.Rent\Currency::fallback().' is used)');
 $ok(Rent\Config::bool('TRUST_PROXY'), 'TRUST_PROXY=true (site is behind Cloudflare)', 'add TRUST_PROXY=true to .env');
 
 if (in_array('--send-test', $argv, true)) {
