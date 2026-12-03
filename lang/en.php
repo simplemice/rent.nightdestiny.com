@@ -30,6 +30,10 @@ return [
     'footer.contacts' => 'Contact',
     'footer.review' => 'Leave a Google review',
     'wa.write' => 'Chat on WhatsApp',
+    'wa.msg_general' => 'Hello! I would like to request a car rental. Please provide me with more information.',
+    'wa.msg_car' => 'Hello! I am interested in renting %s. Please provide availability and rental prices.',
+    'wa.msg_enquiry' => 'Hello! I would like to enquire about renting %s. My preferred rental dates are %s. Please contact me with availability and prices.',
+    'wa.msg_enquiry_nocar' => 'Hello! I would like to enquire about renting a car. My preferred rental dates are %s. Please contact me with availability and prices.',
 
     // categories
     'cat.sedan' => 'Sedans', 'cat.crossover' => 'Crossovers', 'cat.suv' => 'SUVs', 'cat.pickup' => 'Pickups', 'cat.minivan' => 'Minivans',

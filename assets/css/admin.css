@@ -83,3 +83,19 @@
 .fx-cards { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); margin-top: 12px; }
 .fx-card { background: var(--ink-3); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; position: relative; }
 .fx-card .tag { position: static; display: inline-block; margin-bottom: 8px; }
+
+/* ---- WhatsApp leads ---- */
+.wa-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 12px; margin-bottom: 20px; }
+.wa-card { padding: 14px 16px; }
+.wa-card .h4 { margin: 0 0 8px; }
+.wa-top { margin: 0; padding: 0; list-style: none; }
+.wa-top li { display: flex; justify-content: space-between; gap: 10px; padding: 4px 0; border-bottom: 1px solid var(--line); font-size: .9rem; }
+.wa-top li a { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wa-top li b { color: var(--accent); }
+.wa-bars { width: 100%; border-collapse: collapse; font-size: .8rem; margin-bottom: 8px; }
+.wa-bars th { text-align: left; font-weight: 400; color: var(--muted); white-space: nowrap; padding: 1px 8px 1px 0; width: 1%; }
+.wa-bars td:nth-child(2) { width: 100%; }
+.wa-bars i { display: block; height: 8px; background: var(--accent); border-radius: 4px; min-width: 1px; }
+.wa-bars td:last-child { text-align: right; padding-left: 8px; }
+.wa-msg { max-width: 320px; }
+.admin-filter label { display: inline-flex; align-items: center; gap: 6px; }

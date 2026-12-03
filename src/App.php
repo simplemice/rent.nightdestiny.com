@@ -80,6 +80,7 @@ final class App
                 $path === '/booking/' && $method === 'POST' => $this->submit(),
                 $path === '/booking/' => $this->bookingPage(),
                 $path === '/api/quote' => $this->quoteApi(),
+                $path === '/api/wa-click' => $this->whatsappClick(),
                 in_array($path, self::ROOT_FILES, true) && I18n::locale() === 'en' => match ($path) {
                     '/sitemap.xml' => $this->sitemap(),
                     '/robots.txt' => $this->robots(),
@@ -523,6 +524,38 @@ final class App
         ]);
     }
 
+    /**
+     * Beacon endpoint: "a visitor clicked a WhatsApp link". Always answers 204 (the browser ignores the answer and must never
+     * be slowed down); abusive or malformed requests are silently dropped. Same-origin POST only, 4 KB max, rate-limited per IP.
+     */
+    private function whatsappClick(): void
+    {
+        header('Cache-Control: no-store');
+        header('X-Robots-Tag: noindex');
+        http_response_code(204);
+        try {
+            $site = $_SERVER['HTTP_SEC_FETCH_SITE'] ?? '';
+            $origin = (string)($_SERVER['HTTP_ORIGIN'] ?? '');
+            $host = (string)($_SERVER['HTTP_HOST'] ?? '');
+            if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST' || ($site !== '' && !in_array($site, ['same-origin', 'none'], true))
+                || ($origin !== '' && strcasecmp((string)parse_url($origin, PHP_URL_HOST).(($p = parse_url($origin, PHP_URL_PORT)) ? ':'.$p : ''), $host) !== 0)) {
+                return;
+            }
+            $ua = (string)($_SERVER['HTTP_USER_AGENT'] ?? '');
+            if (WhatsappLeads::isBot($ua) || (int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 4096) {
+                return;
+            }
+            $body = (string)file_get_contents('php://input', false, null, 0, 4097);
+            $in = strlen($body) <= 4096 ? json_decode($body, true) : null;
+            if (!is_array($in) || !Security::rateLimit('wa-click|'.Security::ipHash(), 40, 600)) {
+                return;
+            }
+            (new WhatsappLeads())->record($in, $ua, $this->catalog);
+        } catch (\Throwable $e) {
+            error_log('[wa-click] '.$e->getMessage());
+        }
+    }
+
     private function quoteApi(): void
     {
         $car = $this->catalog->car(is_scalar($_GET['car'] ?? null) ? (int)$_GET['car'] : 0);
@@ -756,7 +789,9 @@ final class App
         if (Config::bool('SEO_NOINDEX')) {
             $vars['seo']['robots'] = 'noindex, nofollow';
         }
+        View::$waCar = is_array($vars['car'] ?? null) && !empty($vars['car']['name']) ? (string)$vars['car']['name'] : null;
         echo View::render($template, $vars + ['path' => $this->path, 'qs' => self::qs()]);
+        View::$waCar = null;
     }
 
     private function json(array $data, int $code = 200): void

@@ -1,6 +1,6 @@
 <?php use Rent\View as V; /** @var string $content @var array $user @var string $csrf */
 $p = rtrim((string)parse_url($_SERVER['REQUEST_URI'] ?? '/admin', PHP_URL_PATH), '/');
-$nav = ['/admin' => 'Заявки', '/admin/cars' => 'Автомобили', '/admin/regions' => 'Районы подачи', '/admin/seasons' => 'Сезоны', '/admin/settings' => 'Настройки', '/admin/users' => 'Пользователи'];
+$nav = ['/admin' => 'Заявки', '/admin/whatsapp' => 'WhatsApp', '/admin/cars' => 'Автомобили', '/admin/regions' => 'Районы подачи', '/admin/seasons' => 'Сезоны', '/admin/settings' => 'Настройки', '/admin/users' => 'Пользователи'];
 $active = '/admin';
 foreach (array_keys($nav) as $href) { if ($href !== '/admin' && str_starts_with($p, $href)) { $active = $href; } }
 ?><!DOCTYPE html>

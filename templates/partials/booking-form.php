@@ -162,5 +162,5 @@ $fmtOpt = $quote['option_prices'] ?? null;
     <div><dt><?=__('r.total')?></dt><dd data-r="total"></dd></div>
   </dl>
   <p class="muted" data-r="note"></p>
-  <p><a class="btn btn--ghost" href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" data-track="whatsapp"><?=__('wa.write')?></a></p>
+  <p><a class="btn btn--ghost" href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="booking_form_result" data-wa-enquiry data-wa-car="<?=V::e((string)($car['name'] ?? ''))?>"><?=__('wa.write')?></a></p>
 </div>

@@ -17,7 +17,7 @@ $s = $result['summary'];
         <div><dt><?=__('r.total')?></dt><dd><?=V::e(__('r.plus_dep', $s['total'], $s['deposit']))?></dd></div>
       </dl>
       <p class="muted"><?= $result['notified'] ? __('r.notified', V::HOURS) : __('r.saved', V::HOURS) ?></p>
-      <p><a class="btn btn--ghost" href="<?=V::WHATSAPP?>" target="_blank" rel="noopener">WhatsApp</a> <a class="btn btn--gold" href="<?=V::u('/cars/')?>"><?=__('r.to_cars')?></a></p>
+      <p><a class="btn btn--ghost" href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-wa-loc="booking_result">WhatsApp</a> <a class="btn btn--gold" href="<?=V::u('/cars/')?>"><?=__('r.to_cars')?></a></p>
     </div>
   </div>
 </section>

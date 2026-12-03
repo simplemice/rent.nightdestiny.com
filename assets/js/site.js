@@ -198,10 +198,76 @@
     new IntersectionObserver(function (en) { sticky.classList.toggle('is-hidden', en[0].isIntersecting); }, { rootMargin: '0px 0px -30% 0px' }).observe(book);
   }
 
-  /* ---- contact click tracking ---- */
+  /* ---- WhatsApp: booking-enquiry message with the visitor's own dates (only once they picked / passed dates) ---- */
+  var WA_BASE = 'https://wa.me/';
+  function ddmmyyyy(v) { var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || ''); return m ? m[3] + '.' + m[2] + '.' + m[1] : ''; }
+  function updateWaEnquiry() {
+    var f = $('[data-date-from]'), tt = $('[data-date-to]');
+    var a1 = f ? ddmmyyyy(f.value) : '', a2 = tt ? ddmmyyyy(tt.value) : '';
+    if (!a1 || !a2) { return; }
+    var sel = $('[data-car-select]'), selName = sel && sel.value ? sel.options[sel.selectedIndex].text : '';
+    $$('a[data-wa-enquiry]').forEach(function (a) {
+      var car = a.getAttribute('data-wa-car') || selName, dates = a1 + ' – ' + a2;
+      var msg = car ? t('wa.msg_enquiry', car, dates) : t('wa.msg_enquiry_nocar', dates);
+      a.href = a.href.split('?')[0] + '?text=' + encodeURIComponent(msg);
+    });
+  }
+  if (/[?&]date_from=/.test(location.search)) { updateWaEnquiry(); }
+  document.addEventListener('change', function (e) { if (e.target.closest && e.target.closest('[data-date-from],[data-date-to],[data-car-select]')) { updateWaEnquiry(); } });
+
+  /* ---- contact click tracking (GA4) + WhatsApp lead log ---- */
+  var waSid = '';
+  function waSession() {   // anonymous per-tab id, sessionStorage only (no cookie, no personal data)
+    if (waSid) { return waSid; }
+    try { waSid = sessionStorage.getItem('nd_sid') || ''; } catch (e) {}
+    if (!/^[a-f0-9]{16}$/.test(waSid)) {
+      var b = new Uint8Array(8);
+      if (window.crypto && crypto.getRandomValues) { crypto.getRandomValues(b); } else { for (var i = 0; i < 8; i++) { b[i] = Math.floor(Math.random() * 256); } }
+      waSid = Array.prototype.map.call(b, function (x) { return ('0' + x.toString(16)).slice(-2); }).join('');
+      try { sessionStorage.setItem('nd_sid', waSid); } catch (e) {}
+    }
+    return waSid;
+  }
+  function waEventId() {
+    var b = new Uint8Array(12), s = '';
+    if (window.crypto && crypto.getRandomValues) { crypto.getRandomValues(b); } else { for (var i = 0; i < 12; i++) { b[i] = Math.floor(Math.random() * 256); } }
+    for (var j = 0; j < b.length; j++) { s += ('0' + b[j].toString(16)).slice(-2); }
+    return s;
+  }
+  function waLocation(a) {
+    var l = a.getAttribute('data-wa-loc');
+    if (l) { return l; }
+    return a.closest('header') ? 'header' : a.closest('footer') ? 'footer' : 'other';
+  }
+  function logWhatsapp(a) {
+    var href = a.href, now = Date.now();
+    if (a.__waAt && now - a.__waAt < 1500) { return; }   // one physical click = one event (double-tap, touch + click) — per button
+    a.__waAt = now;
+    var text = '';
+    try { text = new URL(href).searchParams.get('text') || ''; } catch (e) {}
+    var payload = JSON.stringify({
+      event_id: waEventId(), event: 'whatsapp_click', session: waSession(),
+      page: location.pathname + location.search, title: document.title, location: waLocation(a),
+      car_id: parseInt(document.documentElement.getAttribute('data-car-id') || '0', 10) || 0,
+      car: document.documentElement.getAttribute('data-car-name') || '',
+      message: text, referrer: document.referrer || '', lang: document.documentElement.lang || ''
+    });
+    try {
+      var sent = navigator.sendBeacon && navigator.sendBeacon('/api/wa-click', new Blob([payload], { type: 'text/plain;charset=UTF-8' }));
+      if (!sent) { fetch('/api/wa-click', { method: 'POST', body: payload, keepalive: true, credentials: 'omit', headers: { 'Content-Type': 'text/plain;charset=UTF-8' } }).catch(function () {}); }
+    } catch (err) { /* tracking must never block WhatsApp */ }
+    track('whatsapp_click', { button_location: waLocation(a), car_name: document.documentElement.getAttribute('data-car-name') || '' });
+  }
   document.addEventListener('click', function (e) {
-    var a = e.target.closest && e.target.closest('a[data-track]');
-    if (a) { track('contact_click', { contact_method: a.getAttribute('data-track') }); }
+    var el = e.target.closest && e.target.closest('a');
+    if (!el) { return; }
+    if (el.hasAttribute('data-track')) { track('contact_click', { contact_method: el.getAttribute('data-track') }); }
+    if ((el.getAttribute('href') || '').indexOf(WA_BASE) === 0) { try { logWhatsapp(el); } catch (err) {} }
+  });
+  /* middle-click / "open in new tab" via auxclick */
+  document.addEventListener('auxclick', function (e) {
+    var el = e.target.closest && e.target.closest('a');
+    if (e.button === 1 && el && (el.getAttribute('href') || '').indexOf(WA_BASE) === 0) { try { logWhatsapp(el); } catch (err) {} }
   });
 
 })();

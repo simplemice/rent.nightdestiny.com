@@ -14,6 +14,7 @@ use Rent\Pricing;
 use Rent\Security;
 use Rent\Telegram;
 use Rent\View;
+use Rent\WhatsappLeads;
 
 /**
  * Booking-request admin: list/filter/search, request details + history, status changes, Telegram retry.
@@ -73,6 +74,8 @@ final class Controller
             (bool)preg_match('#^/admin/(cars|regions|seasons)$#', $path, $m) && $method === 'GET' => $this->crudList($m[1], $user),
             (bool)preg_match('#^/admin/(cars|regions|seasons)/(new|\d+)$#', $path, $m) => $this->crudForm($m[1], $m[2] === 'new' ? null : (int)$m[2], $method, $user),
             (bool)preg_match('#^/admin/(cars|regions|seasons)/(\d+)/delete$#', $path, $m) && $method === 'POST' => $this->crudDelete($m[1], (int)$m[2], $user),
+            $path === '/admin/whatsapp' && $method === 'GET' => $this->whatsapp($user),
+            $path === '/admin/whatsapp/export' && $method === 'GET' => $this->whatsappExport(),
             $path === '/admin/settings' => $this->settings($method, $user),
             $path === '/admin/currency' && $method === 'POST' => $this->currency($user),
             $path === '/admin/price-preview' && $method === 'GET' => $this->pricePreview(),
@@ -226,6 +229,50 @@ final class Controller
     }
 
     // ------------------------------------------------------------------ universal CRUD
+
+    /** @return array<string,string> */
+    private function waFilters(): array
+    {
+        $g = static fn (string $k): string => is_string($_GET[$k] ?? null) ? trim($_GET[$k]) : '';
+
+        return ['from' => $g('from'), 'to' => $g('to'), 'car' => $g('car'), 'device' => $g('device'), 'page' => $g('page_url'), 'button' => $g('button'), 'q' => mb_substr($g('q'), 0, 100)];
+    }
+
+    private function whatsapp(array $user): void
+    {
+        $leads = new WhatsappLeads();
+        $filters = $this->waFilters();
+        $page = max(1, (int)($_GET['page'] ?? 1));
+        $res = $leads->search($filters, $page);
+
+        $this->render('whatsapp', [
+            'user' => $user, 'rows' => $res['rows'], 'total' => $res['total'], 'page' => $page, 'filters' => $filters,
+            'summary' => $leads->summary(), 'options' => $leads->options(), 'flash' => $this->flash(),
+            'telegramMode' => Telegram::mode(),
+        ]);
+    }
+
+    /** CSV of everything matching the current filters (UTF-8 with BOM so Excel opens Cyrillic correctly). */
+    private function whatsappExport(): void
+    {
+        $cell = static function (mixed $v): string {
+            $v = (string)$v;
+
+            return preg_match('/^[=+\-@\t\r]/', $v) ? "'".$v : $v;   // neutralise spreadsheet formulas
+        };
+        header('Content-Type: text/csv; charset=utf-8');
+        header('Content-Disposition: attachment; filename="whatsapp-clicks-'.date('Y-m-d').'.csv"');
+        header('Cache-Control: no-store');
+        $out = fopen('php://output', 'w');
+        fwrite($out, "\xEF\xBB\xBF");
+        fputcsv($out, ['ID события', 'Дата', 'Время', 'Тип', 'Страница', 'Заголовок страницы', 'Кнопка', 'ID авто', 'Автомобиль', 'Сообщение', 'Устройство', 'Откуда пришёл', 'Сессия', 'Язык'], ';', '"', '');
+        foreach ((new WhatsappLeads())->export($this->waFilters()) as $r) {
+            $t = strtotime((string)$r['created_at']);
+            fputcsv($out, array_map($cell, [$r['event_id'], date('Y-m-d', $t), date('H:i:s', $t), $r['event_type'], $r['page_url'], $r['page_title'],
+                $r['button_location'], $r['car_id'], $r['car_name'], $r['message'], $r['device'], $r['referrer'], $r['session_id'], $r['lang']]), ';', '"', '');
+        }
+        fclose($out);
+    }
 
     private function crudList(string $name, array $user): void
     {

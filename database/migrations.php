@@ -342,4 +342,47 @@ return [
         'sqlite' => [$usdToThb],
         'mysql' => [$usdToThb],
     ],
+    '2026_12_03_007_whatsapp_clicks' => [
+        'sqlite' => [
+            "CREATE TABLE whatsapp_clicks (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                event_id TEXT NOT NULL UNIQUE,
+                event_type TEXT NOT NULL DEFAULT 'whatsapp_click',
+                created_at TEXT NOT NULL,
+                page_url TEXT NOT NULL DEFAULT '',
+                page_title TEXT NOT NULL DEFAULT '',
+                button_location TEXT NOT NULL DEFAULT '',
+                car_id INTEGER NULL,
+                car_name TEXT NOT NULL DEFAULT '',
+                message TEXT NOT NULL DEFAULT '',
+                device TEXT NOT NULL DEFAULT 'desktop',
+                referrer TEXT NOT NULL DEFAULT '',
+                session_id TEXT NOT NULL DEFAULT '',
+                lang TEXT NOT NULL DEFAULT ''
+            )",
+            'CREATE INDEX idx_wa_created ON whatsapp_clicks (created_at)',
+            'CREATE INDEX idx_wa_car ON whatsapp_clicks (car_name)',
+        ],
+        'mysql' => [
+            "CREATE TABLE whatsapp_clicks (
+                id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+                event_id VARCHAR(40) NOT NULL,
+                event_type VARCHAR(30) NOT NULL DEFAULT 'whatsapp_click',
+                created_at DATETIME NOT NULL,
+                page_url VARCHAR(300) NOT NULL DEFAULT '',
+                page_title VARCHAR(200) NOT NULL DEFAULT '',
+                button_location VARCHAR(40) NOT NULL DEFAULT '',
+                car_id INT UNSIGNED NULL,
+                car_name VARCHAR(120) NOT NULL DEFAULT '',
+                message VARCHAR(600) NOT NULL DEFAULT '',
+                device VARCHAR(10) NOT NULL DEFAULT 'desktop',
+                referrer VARCHAR(300) NOT NULL DEFAULT '',
+                session_id VARCHAR(32) NOT NULL DEFAULT '',
+                lang VARCHAR(5) NOT NULL DEFAULT '',
+                UNIQUE KEY uq_wa_event (event_id),
+                KEY idx_wa_created (created_at),
+                KEY idx_wa_car (car_name)
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci",
+        ],
+    ],
 ];

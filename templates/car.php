@@ -116,7 +116,7 @@ $catLabel = __('cat.'.$car['category']);
       <div class="panel panel--form">
         <h2 class="h3"><?=__('car.request_h')?></h2>
         <?php if (!$available): ?>
-          <div class="alert"><?=__('car.unavailable')?> <a href="<?=V::WHATSAPP?>" target="_blank" rel="noopener"><?=__('car.message_us')?></a>.</div>
+          <div class="alert"><?=__('car.unavailable')?> <a href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="car_unavailable"><?=__('car.message_us')?></a>.</div>
         <?php endif ?>
         <?=V::partial('partials/booking-form', ['car' => $car, 'rental' => $rental, 'quote' => $quote, 'catalog' => $catalog, 'form' => $form])?>
       </div>

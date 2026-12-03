@@ -18,6 +18,6 @@ use Rent\View as V;
           'old' => $old ?? [], 'errors' => $errors ?? [], 'formMessage' => $formMessage ?? null,
       ])?>
     </div>
-    <p class="center muted"><?=__('bk.prefer')?> <a href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" data-track="whatsapp">WhatsApp</a> · <a href="<?=V::TELEGRAM?>" target="_blank" rel="noopener" data-track="telegram">Telegram</a> · <a href="tel:<?=V::PHONE?>" data-track="phone"><?=V::PHONE_DISPLAY?></a></p>
+    <p class="center muted"><?=__('bk.prefer')?> <a href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="booking_page" data-wa-enquiry data-wa-car="<?=V::e((string)($car['name'] ?? ''))?>">WhatsApp</a> · <a href="<?=V::TELEGRAM?>" target="_blank" rel="noopener" data-track="telegram">Telegram</a> · <a href="tel:<?=V::PHONE?>" data-track="phone"><?=V::PHONE_DISPLAY?></a></p>
   </div>
 </section>

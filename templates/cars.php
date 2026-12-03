@@ -55,7 +55,7 @@ $here = '/cars/'.($collection ? $collection.'/' : '');
       <div class="empty panel">
         <p><?=__('cars.empty')?></p>
         <a class="btn btn--ghost" href="<?=V::u('/cars/')?>"><?=__('cars.reset')?></a>
-        <a class="btn btn--gold" href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" data-track="whatsapp"><?=__('cars.ask_wa')?></a>
+        <a class="btn btn--gold" href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="catalog_empty"><?=__('cars.ask_wa')?></a>
       </div>
     <?php endif ?>
 

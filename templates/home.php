@@ -178,7 +178,7 @@ krsort($byFee, SORT_NUMERIC);
     </div>
     <div class="contact__cards">
       <a class="contact-card" href="tel:<?=V::PHONE?>" data-track="phone"><?=V::icon('phone')?><span><b><?=__('c.call')?></b><?=V::PHONE_DISPLAY?></span></a>
-      <a class="contact-card" href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" data-track="whatsapp"><?=V::icon('whatsapp')?><span><b>WhatsApp</b><?=__('c.wa_sub')?></span></a>
+      <a class="contact-card" href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="home_contact_card"><?=V::icon('whatsapp')?><span><b>WhatsApp</b><?=__('c.wa_sub')?></span></a>
       <a class="contact-card" href="<?=V::TELEGRAM?>" target="_blank" rel="noopener" data-track="telegram"><?=V::icon('telegram')?><span><b>Telegram</b>@simplemice</span></a>
       <a class="contact-card" href="<?=V::MAPS_OFFICE?>" target="_blank" rel="noopener"><?=V::icon('pin')?><span><b><?=__('c.office')?></b><?=__('c.map')?></span></a>
     </div>

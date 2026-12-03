@@ -25,11 +25,11 @@ $langNames = ['en' => 'EN', 'ru' => 'RU'];
 $langFull = ['en' => 'English', 'ru' => 'Русский'];
 // GA4 web stream "Car Rent" (https://rent.nightdestiny.com). One ID for loading and config.
 $gaId = Config::get('GA_MEASUREMENT_ID', 'G-7LP6NTXNHG');
-$jsI18n = I18n::export(['js.sending', 'js.err_send', 'js.offline', 'js.server', 'v.car', 'v.name', 'v.phone', 'v.email', 'v.date_from', 'v.date_to', 'sum.days', 'r.plus_dep', 'r.notified', 'r.saved']);
+$jsI18n = I18n::export(['js.sending', 'js.err_send', 'js.offline', 'js.server', 'v.car', 'v.name', 'v.phone', 'v.email', 'v.date_from', 'v.date_to', 'sum.days', 'r.plus_dep', 'r.notified', 'r.saved', 'wa.msg_enquiry', 'wa.msg_enquiry_nocar']);
 $jsI18n['v.min_days'] = __('v.min_days', \Rent\Rental::minDays());
 $jsI18n['hours'] = V::HOURS;
 ?><!DOCTYPE html>
-<html lang="<?=$lang?>" data-min-days="<?=\Rent\Rental::minDays()?>">
+<html lang="<?=$lang?>" data-min-days="<?=\Rent\Rental::minDays()?>"<?php if (V::$waCar !== null && is_array($car ?? null)): ?> data-car-id="<?=(int)$car['id']?>" data-car-name="<?=V::e($car['name'])?>"<?php endif ?>>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -87,7 +87,7 @@ $jsI18n['hours'] = V::HOURS;
             <a href="<?=V::e(I18n::url($path, $l).$qs)?>" hreflang="<?=$l?>" lang="<?=$l?>" title="<?=$langFull[$l]?>"<?= $l === $lang ? ' aria-current="true"' : '' ?>><?=$langNames[$l]?></a>
           <?php endforeach ?>
         </nav>
-        <a href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" class="btn btn--gold btn--xs" data-track="whatsapp">WhatsApp</a>
+        <a href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" class="btn btn--gold btn--xs" data-track="whatsapp" data-wa-loc="header">WhatsApp</a>
       </div>
     </div>
   </div>
@@ -117,7 +117,7 @@ $jsI18n['hours'] = V::HOURS;
       <a class="wordmark" href="<?=V::u('/')?>"><span class="wordmark__name">Nightdestiny</span><span class="wordmark__sub">Car Rental · Phuket</span></a>
       <p class="muted"><?=__('footer.about')?></p>
       <div class="social">
-        <a href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" aria-label="WhatsApp" data-track="whatsapp"><?=V::icon('whatsapp')?></a>
+        <a href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" aria-label="WhatsApp" data-track="whatsapp" data-wa-loc="footer"><?=V::icon('whatsapp')?></a>
         <a href="<?=V::TELEGRAM?>" target="_blank" rel="noopener" aria-label="Telegram" data-track="telegram"><?=V::icon('telegram')?></a>
         <a href="<?=V::INSTAGRAM?>" target="_blank" rel="noopener" aria-label="Instagram"><?=V::icon('instagram')?></a>
       </div>
@@ -144,10 +144,10 @@ $jsI18n['hours'] = V::HOURS;
       </ul>
       <p class="footer__title mt"><?=__('footer.other')?></p>
       <ul>
-        <li><a href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" data-track="whatsapp"><?=__('svc.yacht')?></a></li>
-        <li><a href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" data-track="whatsapp"><?=__('svc.tours')?></a></li>
-        <li><a href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" data-track="whatsapp"><?=__('svc.exchange')?></a></li>
-        <li><a href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" data-track="whatsapp"><?=__('svc.visa')?></a></li>
+        <li><a href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="footer_service_yacht"><?=__('svc.yacht')?></a></li>
+        <li><a href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="footer_service_tours"><?=__('svc.tours')?></a></li>
+        <li><a href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="footer_service_exchange"><?=__('svc.exchange')?></a></li>
+        <li><a href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" data-track="whatsapp" data-wa-loc="footer_service_visa"><?=__('svc.visa')?></a></li>
         <li><a href="<?=V::ESTATE_URL?><?= $lang === 'ru' ? 'ru/' : '' ?>" target="_blank" rel="noopener"><?=__('svc.estate')?></a></li>
       </ul>
     </div>
@@ -167,6 +167,6 @@ $jsI18n['hours'] = V::HOURS;
   </div>
 </footer>
 
-<a class="fab-wa" href="<?=V::WHATSAPP?>" target="_blank" rel="noopener" aria-label="<?=__('wa.write')?>" data-track="whatsapp"><?=V::icon('whatsapp')?></a>
+<a class="fab-wa" href="<?=V::e(V::wa())?>" target="_blank" rel="noopener" aria-label="<?=__('wa.write')?>" data-track="whatsapp" data-wa-loc="floating_button"><?=V::icon('whatsapp')?></a>
 </body>
 </html>

@@ -10,6 +10,8 @@ final class View
     public const PHONE = '+66942654121';
     public const PHONE_DISPLAY = '+66 94 265 4121';
     public const WHATSAPP = 'https://wa.me/66942654121';
+    /** Car of the page being rendered (set by App::html) — WhatsApp links on that page ask about this car. */
+    public static ?string $waCar = null;
     public const TELEGRAM = 'https://t.me/simplemice';
     public const INSTAGRAM = 'https://www.instagram.com/simplemice_';
     public const MAPS_OFFICE = 'https://maps.app.goo.gl/9b4uR9qGfEuf6xnRA';
@@ -29,6 +31,20 @@ final class View
         }
 
         return self::partial($layout, $vars + ['content' => $content]);
+    }
+
+    /** Pre-filled WhatsApp message: about $car (or the page's car) when known, otherwise the general request. */
+    public static function waMessage(?string $car = null): string
+    {
+        $car = trim((string)($car ?? self::$waCar));
+
+        return $car !== '' ? __('wa.msg_car', $car) : __('wa.msg_general');
+    }
+
+    /** wa.me link with the message properly URL-encoded (RFC 3986, %20 for spaces). */
+    public static function wa(?string $car = null, ?string $message = null): string
+    {
+        return self::WHATSAPP.'?text='.rawurlencode($message ?? self::waMessage($car));
     }
 
     public static function partial(string $template, array $vars = []): string
